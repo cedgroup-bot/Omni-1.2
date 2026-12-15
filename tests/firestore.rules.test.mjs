@@ -1,5 +1,6 @@
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   initializeTestEnvironment,
   assertFails,
@@ -24,9 +25,7 @@ let env;
 before(async () => {
   env = await initializeTestEnvironment({
     projectId,
-    firestore: { rules: (await import("node:fs/promises")).readFile
-      ? await (await import("node:fs/promises")).readFile("firestore.rules", "utf8")
-      : "" },
+    firestore: { rules: await readFile("firestore.rules", "utf8") },
   });
 });
 
