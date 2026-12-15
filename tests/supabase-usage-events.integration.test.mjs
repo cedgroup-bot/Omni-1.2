@@ -43,7 +43,7 @@ test(
         .from("usage_events")
         .insert({
           user_id: userId,
-          provider: "integration-test",
+          provider: "openai",
           model,
           status_code: 200,
           input_characters: 17,
@@ -60,7 +60,7 @@ test(
       // Untrusted client path: same user JWT must not be able to create a row.
       const directInsert = await userClient.from("usage_events").insert({
         user_id: userId,
-        provider: "forged-client",
+        provider: "openai",
         model: `forged-${model}`,
         status_code: 200,
         input_characters: 999,
