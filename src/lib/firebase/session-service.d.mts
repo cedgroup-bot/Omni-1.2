@@ -1,10 +1,9 @@
+import type { DecodedIdToken } from "firebase-admin/auth";
+
 export interface FirebaseAdminAuthSession {
-  verifyIdToken(idToken: string, checkRevoked?: boolean): Promise<{
-    email_verified?: boolean;
-    auth_time?: unknown;
-  }>;
+  verifyIdToken(idToken: string, checkRevoked?: boolean): Promise<DecodedIdToken>;
   createSessionCookie(idToken: string, options: { expiresIn: number }): Promise<string>;
-  verifySessionCookie(sessionCookie: string, checkRevoked?: boolean): Promise<unknown>;
+  verifySessionCookie(sessionCookie: string, checkRevoked?: boolean): Promise<DecodedIdToken>;
 }
 
 export function createSessionCookieWithAuth(
@@ -17,4 +16,4 @@ export function createSessionCookieWithAuth(
 export function getVerifiedUserWithAuth(
   auth: FirebaseAdminAuthSession,
   session: string | undefined,
-): Promise<unknown | null>;
+): Promise<DecodedIdToken | null>;
