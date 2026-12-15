@@ -17,17 +17,12 @@ export async function POST(request: Request) {
   const claims = error ? null : data?.claims;
   if (!claims?.sub) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
-  const minuteAgo = new Date(Date.now() - 60_000).toISOString();
-  const { count: recentRequests, error: rateLimitError } = await supabase
-    .from("usage_events")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", claims.sub)
-    .gte("created_at", minuteAgo);
+  const { data: rateAllowed, error: rateLimitError } = await supabase.rpc("consume_ai_rate_limit");
   if (rateLimitError) {
     return NextResponse.json({ error: "Usage controls are unavailable. Try again later." }, { status: 503 });
   }
-  if ((recentRequests ?? 0) >= 10) {
-    return NextResponse.json({ error: "Rate limit reached. Try again in a minute." }, { status: 429 });
+  if (rateAllowed !== true) {
+    return NextResponse.json({ error: "Rate limit reached. Maximum 10 requests per minute." }, { status: 429 });
   }
 
   const rawBody = await request.text();
