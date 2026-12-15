@@ -14,7 +14,7 @@
     "test:emulators": "firebase emulators:exec --only auth,firestore \"node --test tests/firebase-auth-emulator.test.mjs tests/firestore.rules.test.mjs\"",
     "cloudflare:build": "opennextjs-cloudflare build",
     "cloudflare:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test:security": "node --test tests/request-origin.test.mjs tests/firebase-session-policy.test.mjs"
+    "test:security": "node --test tests/request-origin.test.mjs tests/firebase-session-policy.test.mjs tests/firebase-session-service.test.mjs"
   },
   "dependencies": {
     "firebase": "13.5.1",
