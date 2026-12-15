@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { adminDb } from "@/lib/firebase/admin";
+import { getVerifiedUser } from "@/lib/firebase/session";
 
 const schema = z.object({
   provider: z.enum(["openai", "anthropic", "google"]).default("openai"),
@@ -13,23 +15,34 @@ const schema = z.object({
   }),
 });
 
+async function consumeRateLimit(uid: string) {
+  const ref = adminDb().collection("aiRateLimits").doc(uid);
+  return adminDb().runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    const now = Timestamp.now();
+    const windowStart = snapshot.get("windowStartedAt") as Timestamp | undefined;
+    const count = snapshot.get("requestCount") as number | undefined;
+    const expired = !windowStart || now.toMillis() - windowStart.toMillis() >= 60_000;
+    const nextCount = expired ? 1 : (count || 0) + 1;
+    transaction.set(ref, {
+      windowStartedAt: expired ? now : windowStart,
+      requestCount: nextCount,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return nextCount <= 10;
+  });
+}
+
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
-  const claims = error ? null : data?.claims;
-  if (!claims?.sub) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  const user = await getVerifiedUser();
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const rawBody = await request.text();
-  if (rawBody.length > 512_000) {
-    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
-  }
+  if (rawBody.length > 512_000) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
 
   let json: unknown;
-  try {
-    json = JSON.parse(rawBody);
-  } catch {
-    return NextResponse.json({ error: "Request must contain valid JSON." }, { status: 400 });
-  }
+  try { json = JSON.parse(rawBody); }
+  catch { return NextResponse.json({ error: "Request must contain valid JSON." }, { status: 400 }); }
 
   const parsed = schema.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
@@ -61,13 +74,12 @@ export async function POST(request: Request) {
 
   if (!apiKey) return NextResponse.json({ error: `${provider} provider is not configured on the server.` }, { status: 503 });
 
-  // Validate the request and provider configuration before charging the user's rate limit.
-  const { data: rateAllowed, error: rateLimitError } = await supabase.rpc("consume_ai_rate_limit");
-  if (rateLimitError) {
+  try {
+    if (!await consumeRateLimit(user.uid)) {
+      return NextResponse.json({ error: "Rate limit reached. Maximum 10 requests per minute." }, { status: 429 });
+    }
+  } catch {
     return NextResponse.json({ error: "Usage controls are unavailable. Try again later." }, { status: 503 });
-  }
-  if (rateAllowed !== true) {
-    return NextResponse.json({ error: "Rate limit reached. Maximum 10 requests per minute." }, { status: 429 });
   }
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -93,21 +105,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "The model provider could not be reached." }, { status: 502 });
   }
 
-  const { error: usageError } = await supabase.from("usage_events").insert({
-    user_id: claims.sub,
-    provider,
-    model,
-    status_code: upstream.status,
-    input_characters: inputCharacters,
-  });
-  if (usageError) {
-    // Usage reporting must not turn a successful provider response into a failed chat.
-    console.error("Omni usage event could not be recorded:", usageError.message);
+  try {
+    await adminDb().collection("usageEvents").add({
+      userId: user.uid,
+      provider,
+      model,
+      statusCode: upstream.status,
+      inputCharacters,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  } catch (error) {
+    console.error("Omni usage event could not be recorded:", error);
   }
 
-  if (!upstream.ok) {
-    return NextResponse.json({ error: "The model provider request failed.", providerStatus: upstream.status }, { status: 502 });
-  }
-
+  if (!upstream.ok) return NextResponse.json({ error: "The model provider request failed.", providerStatus: upstream.status }, { status: 502 });
   return NextResponse.json({ provider, model, result: payload });
 }
