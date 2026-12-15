@@ -1,10 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
-
-// Firebase email action links are handled by the Firebase Auth action handler.
-// This route only provides a safe fallback for old links.
+import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
+  const code = url.searchParams.get("code");
   const next = url.searchParams.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/login";
-  return NextResponse.redirect(new URL(safeNext, url.origin));
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  if (code) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) return NextResponse.redirect(new URL(safeNext, url.origin));
+  }
+  return NextResponse.redirect(new URL("/login?error=auth_callback", url.origin));
 }
