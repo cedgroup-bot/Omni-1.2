@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "admin:set": "node scripts/set-admin.cjs"
   },
   "dependencies": {
     "firebase": "13.5.1",
