@@ -10,10 +10,13 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
-create policy "Profiles are viewable by their owner"
+create policy "Profiles are viewable by owner or trusted admin"
   on public.profiles for select
   to authenticated
-  using ((select auth.uid()) = id);
+  using (
+    (select auth.uid()) = id
+    or (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+  );
 
 create policy "Users can create their own profile"
   on public.profiles for insert
@@ -26,10 +29,12 @@ create policy "Users can update their own profile"
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
+-- This narrowly-scoped trigger runs as its owner so Auth can create a profile
+-- even though public.profiles has RLS enabled. It inserts only the new user's row.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 begin
@@ -43,9 +48,12 @@ begin
 end;
 $$;
 
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- Admin authorization must be assigned by a trusted server/admin process
+-- Admin authorization is provisioned only by a trusted server/admin process
 -- using app_metadata, never by user-editable user_metadata.
