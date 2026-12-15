@@ -1,9 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// Firebase session cookies are verified by the server on protected pages and APIs.
-// Keep this proxy free of external auth SDK calls so public routes remain available
-// while Firebase environment variables are being configured.
-export function proxy(_request: NextRequest) {
+// Protected pages and APIs verify the Firebase session cookie on the server.
+export function proxy(request: NextRequest) {
+  void request;
   return NextResponse.next();
 }
 
