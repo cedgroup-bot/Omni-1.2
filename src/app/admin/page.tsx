@@ -15,6 +15,9 @@ export default async function AdminPage() {
     .select("id,display_name,created_at", { count: "exact" })
     .order("created_at", { ascending: false })
     .limit(50);
+  const { count: usageCount } = await supabase
+    .from("usage_events")
+    .select("*", { count: "exact", head: true });
 
   return <main className="mx-auto min-h-screen max-w-6xl px-5 py-12">
     <a href="/dashboard" className="text-sm text-slate-400 hover:text-white">← Workspace</a>
@@ -22,7 +25,7 @@ export default async function AdminPage() {
     <p className="mt-2 text-slate-400">Platform overview and account directory.</p>
     <div className="mt-9 grid gap-4 sm:grid-cols-3">
       <article className="rounded-2xl border border-white/10 bg-[#101624] p-6"><Users className="text-violet-300"/><p className="mt-5 text-sm text-slate-400">Registered profiles</p><p className="mt-2 text-3xl font-semibold">{userCount ?? "—"}</p></article>
-      <article className="rounded-2xl border border-white/10 bg-[#101624] p-6"><Activity className="text-cyan-300"/><p className="mt-5 text-sm text-slate-400">Usage analytics</p><p className="mt-2 text-lg font-semibold">Not configured</p></article>
+      <article className="rounded-2xl border border-white/10 bg-[#101624] p-6"><Activity className="text-cyan-300"/><p className="mt-5 text-sm text-slate-400">Usage analytics</p><p className="mt-2 text-lg font-semibold">{usageCount ?? "—"} requests</p></article>
       <article className="rounded-2xl border border-white/10 bg-[#101624] p-6"><ShieldCheck className="text-emerald-300"/><p className="mt-5 text-sm text-slate-400">Admin access</p><p className="mt-2 text-lg font-semibold">Verified claim</p></article>
     </div>
     <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#101624]">
