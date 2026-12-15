@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { firebaseAuth } from "@/lib/firebase/client";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -16,10 +17,7 @@ export default function ForgotPasswordPage() {
     setMessage("");
     setError("");
     try {
-      const supabase = createClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=/reset-password`;
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-      if (resetError) throw resetError;
+      await sendPasswordResetEmail(firebaseAuth(), email.trim());
       setMessage("If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to request a reset link.");
