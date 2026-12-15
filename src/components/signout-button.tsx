@@ -10,11 +10,11 @@ export function SignOutButton() {
     try {
       await signOut(firebaseAuth());
       await fetch("/api/auth/signout", { method: "POST" });
-      router.replace("/login");
-      router.refresh();
     } catch {
-      window.location.assign("/login");
+      // Always return to the public login page, even if local sign-out fails.
     }
+    router.replace("/login");
+    router.refresh();
   }
   return <button type="button" onClick={handleSignOut} className="rounded-xl border border-white/10 px-4 py-2 text-sm hover:bg-white/5">Sign out</button>;
 }
