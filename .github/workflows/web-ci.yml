@@ -33,7 +33,11 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Production build
-        run: npm run build
+        run: |
+          set -a
+          source .env.example
+          set +a
+          npm run build
       - name: Persist refreshed lockfile on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
