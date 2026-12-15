@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { firebaseAuth, firestore } from "@/lib/firebase/client";
 
 export function ProfileForm({ initialName, initialBio }: { initialName: string; initialBio: string }) {
   const [name, setName] = useState(initialName);
@@ -16,16 +17,13 @@ export function ProfileForm({ initialName, initialBio }: { initialName: string; 
     setMessage("");
     setSaved(false);
     try {
-      const supabase = createClient();
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) throw new Error("Your session expired. Please sign in again.");
-      const { error } = await supabase.from("profiles").upsert({
-        id: user.id,
-        display_name: name.trim(),
+      const user = firebaseAuth().currentUser;
+      if (!user) throw new Error("Your session expired. Please sign in again.");
+      await setDoc(doc(firestore(), "profiles", user.uid), {
+        displayName: name.trim(),
         bio: bio.trim(),
-        updated_at: new Date().toISOString(),
-      });
-      if (error) throw error;
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
       setSaved(true);
       setMessage("Your profile has been saved.");
     } catch (error) {
