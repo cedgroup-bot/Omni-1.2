@@ -57,6 +57,16 @@ Set these in the hosting provider's production and preview environments as appro
 
 Only the two Supabase public values belong in browser-visible environment variables. AI provider keys must remain server-only. Do not add Supabase secret/service-role keys to the frontend.
 
+## Admin role provisioning
+
+The admin page checks the trusted Supabase Auth `app_metadata.role` claim. To grant a role from a trusted local/admin environment, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as server-side environment variables, then run:
+
+```sh
+npm run admin:set -- SUPABASE_AUTH_USER_ID
+```
+
+The service-role key bypasses RLS and must never be committed, placed in client-side environment variables, or shared. Grant admin only to vetted accounts. This script updates Supabase Auth metadata; it does not enable the admin dashboard's currently unimplemented management actions.
+
 ## Data and security
 
 The Omni Supabase project contains the application tables and ownership policies. Keep RLS enabled for all exposed user-data tables. Do not disable RLS to work around permission errors. Supabase security checks should remain clear before merging.
