@@ -8,7 +8,9 @@ const schema = z.object({
   messages: z.array(z.object({
     role: z.enum(["system", "user", "assistant"]),
     content: z.string().min(1).max(20000),
-  })).min(1).max(40),
+  })).min(1).max(40).refine(messages => messages.some(message => message.role !== "system"), {
+    message: "At least one user or assistant message is required.",
+  }),
 });
 
 export async function POST(request: Request) {
@@ -16,14 +18,6 @@ export async function POST(request: Request) {
   const { data, error } = await supabase.auth.getClaims();
   const claims = error ? null : data?.claims;
   if (!claims?.sub) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-
-  const { data: rateAllowed, error: rateLimitError } = await supabase.rpc("consume_ai_rate_limit");
-  if (rateLimitError) {
-    return NextResponse.json({ error: "Usage controls are unavailable. Try again later." }, { status: 503 });
-  }
-  if (rateAllowed !== true) {
-    return NextResponse.json({ error: "Rate limit reached. Maximum 10 requests per minute." }, { status: 429 });
-  }
 
   const rawBody = await request.text();
   if (rawBody.length > 512_000) {
@@ -58,10 +52,23 @@ export async function POST(request: Request) {
   } else {
     apiKey = process.env.GOOGLE_AI_API_KEY || "";
     endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    body = { contents: messages.filter(m => m.role !== "system").map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })) };
+    const systemInstruction = messages.filter(m => m.role === "system").map(m => m.content).join("\\n");
+    body = {
+      ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
+      contents: messages.filter(m => m.role !== "system").map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    };
   }
 
   if (!apiKey) return NextResponse.json({ error: `${provider} provider is not configured on the server.` }, { status: 503 });
+
+  // Validate the request and provider configuration before charging the user's rate limit.
+  const { data: rateAllowed, error: rateLimitError } = await supabase.rpc("consume_ai_rate_limit");
+  if (rateLimitError) {
+    return NextResponse.json({ error: "Usage controls are unavailable. Try again later." }, { status: 503 });
+  }
+  if (rateAllowed !== true) {
+    return NextResponse.json({ error: "Rate limit reached. Maximum 10 requests per minute." }, { status: 429 });
+  }
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (provider === "openai") headers.Authorization = `Bearer ${apiKey}`;
