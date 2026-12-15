@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: { claims }, error } = await supabase.auth.getClaims();
-  if (error || !claims?.sub) redirect("/login");
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = error ? null : data?.claims;
+  if (!claims?.sub) redirect("/login");
 
   const email = typeof claims.email === "string" ? claims.email : "Signed-in user";
   const { data: profile } = await supabase.from("profiles").select("display_name, avatar_url").eq("id", claims.sub).maybeSingle();
