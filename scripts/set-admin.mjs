@@ -1,22 +1,35 @@
-import { cert, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+import { createClient } from "@supabase/supabase-js";
 
 async function main() {
-  const uid = process.argv[2];
-  const projectId = process.env.FIREBASE_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if (!uid || !projectId || !clientEmail || !privateKey) {
-    throw new Error("Usage: npm run admin:set -- FIREBASE_AUTH_UID (with Firebase Admin credentials configured)");
+  const userId = process.argv[2];
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!userId || !supabaseUrl || !serviceRoleKey) {
+    throw new Error(
+      "Usage: npm run admin:set -- SUPABASE_AUTH_USER_ID (with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set)"
+    );
   }
-  const app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }), projectId });
-  const auth = getAuth(app);
-  const user = await auth.getUser(uid);
-  await auth.setCustomUserClaims(uid, { ...(user.customClaims || {}), admin: true });
-  console.log(`Granted admin custom claim to Firebase user ${uid} in project ${projectId}.`);
+
+  // This script must only run in a trusted administrative environment.
+  // Never expose the service-role key to client code or commit it.
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const { data, error } = await supabase.auth.admin.getUserById(userId);
+  if (error) throw new Error(`Could not retrieve Supabase user: ${error.message}`);
+  if (!data.user) throw new Error("Supabase user was not found.");
+
+  const { error: updateError } = await supabase.auth.admin.updateUserById(userId, {
+    app_metadata: { ...data.user.app_metadata, role: "admin" },
+  });
+  if (updateError) throw new Error(`Could not grant admin role: ${updateError.message}`);
+
+  console.log(`Granted Supabase admin app_metadata role to user ${userId}.`);
 }
 
-main().catch(error => {
+main().catch((error) => {
   console.error(error.message || error);
   process.exitCode = 1;
 });
