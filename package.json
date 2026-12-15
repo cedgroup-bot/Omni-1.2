@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "admin:set": "node scripts/set-admin.cjs"
+    "admin:set": "node scripts/set-admin.mjs"
   },
   "dependencies": {
     "firebase": "13.5.1",
