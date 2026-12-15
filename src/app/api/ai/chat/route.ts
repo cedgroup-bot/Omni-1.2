@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   } else {
     apiKey = process.env.GOOGLE_AI_API_KEY || "";
     endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const systemInstruction = messages.filter(m => m.role === "system").map(m => m.content).join("\\n");
+    const systemInstruction = messages.filter(m => m.role === "system").map(m => m.content).join("\n");
     body = {
       ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
       contents: messages.filter(m => m.role !== "system").map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
