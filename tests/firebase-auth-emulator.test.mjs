@@ -41,12 +41,18 @@ test("Firebase Auth Emulator supports registration, verification, and sign-in", 
   });
   assert.equal(verification.response.status, 200, JSON.stringify(verification.payload));
 
-  const verificationCode =
-    verification.payload.oobCode ??
-    (verification.payload.oobLink
-      ? new URL(verification.payload.oobLink).searchParams.get("oobCode")
-      : null);
-  assert.ok(verificationCode, "Auth Emulator should return an email verification code");
+  // The Auth Emulator logs action links instead of returning the OOB code
+  // from accounts:sendOobCode. Read the emulator-only OOB-code inspection API.
+  const projectId = process.env.GCLOUD_PROJECT || "demo-no-project";
+  const oobResponse = await fetch(
+    `http://${authHost}/emulator/v1/projects/${projectId}/oobCodes`,
+  );
+  assert.equal(oobResponse.status, 200, "Auth Emulator should expose its OOB-code inspection endpoint");
+  const oobPayload = await oobResponse.json();
+  const verificationCode = oobPayload.oobCodes?.find(
+    (entry) => entry.email === email && entry.requestType === "VERIFY_EMAIL",
+  )?.oobCode;
+  assert.ok(verificationCode, "Auth Emulator should expose the verification code for the registered account");
 
   const applied = await authRequest("accounts:update", {
     oobCode: verificationCode,
