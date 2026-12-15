@@ -13,7 +13,8 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const { data: { claims } } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = error ? null : data?.claims;
   if (!claims?.sub) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
