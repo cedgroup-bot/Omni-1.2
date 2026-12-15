@@ -10,8 +10,10 @@ Omni is a premium, responsive workspace for account management, administration, 
 
 - Next.js App Router with TypeScript and Tailwind CSS v4
 - Supabase Auth registration, login, cookie-based sessions, and sign-out
-- Protected user dashboard and profile schema with Row Level Security
+- Protected user dashboard, editable profile details, and profile schema with Row Level Security
 - Server-side adapter foundation for OpenAI, Anthropic, and Google AI
+- Per-account AI request history and a basic limit of 10 requests per minute
+- Admin-only account directory and platform AI request totals
 - GitHub Actions typecheck and production build workflow
 
 ## Local setup
@@ -27,4 +29,4 @@ Only public Supabase URL/publishable-key values belong in `NEXT_PUBLIC_*`. Keep 
 
 ## Status
 
-Initial web foundation only. Production deployment, real provider credentials, trusted admin-role provisioning, profile editing, usage metering, and complete admin controls remain to be implemented and tested.
+Initial web foundation only. Production deployment, real provider credentials, trusted admin-role provisioning, avatar uploads, full admin actions, audit logs, billing-grade usage accounting, and production controls remain to be implemented and tested.
