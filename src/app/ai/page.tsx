@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getVerifiedUser } from "@/lib/firebase/session";
+import { getVerifiedUser } from "@/lib/supabase/server";
 
 export default async function AiPage() {
   const user = await getVerifiedUser();
