@@ -66,3 +66,27 @@ The repository also retains Firebase rules test tooling as a regression check; i
 ## CI and release readiness
 
 PR #1 must remain unmerged until both GitHub Actions workflows pass, production build completes, and a real end-to-end registration, confirmation, login, and password-reset cycle has been tested against the deployed domain.
+
+## Supabase usage logging integration test
+
+Run `npm run test:supabase-integration` against the Omni Supabase project (or a dedicated test project) and a non-admin test account. Set these runtime environment variables; never commit their values:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side only)
+- `SUPABASE_TEST_USER_EMAIL`
+- `SUPABASE_TEST_USER_PASSWORD`
+
+The test asserts that a service-role insert into `usage_events` persists with the verified test user's UUID, and that the same user's authenticated client receives PostgreSQL `42501` when attempting a direct INSERT. It cleans up its generated admin-path row.
+
+GitHub Actions maps repository secrets to the runtime variables above. Configure these repository secrets:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_TEST_USER_EMAIL`
+- `SUPABASE_TEST_USER_PASSWORD`
+
+The workflow fails when any required secret is missing. A skipped integration test is not evidence that live grants passed.
+
+The migration `20261215152016_enforce_server_only_usage_events.sql` was applied to the Omni Supabase project. It enables RLS, removes direct insert privileges from `anon` and `authenticated`, grants authenticated users SELECT only, and retains owner-scoped reads. Keep PR #10 unmerged until its review and required checks are complete.

@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "admin:set": "node scripts/set-admin.mjs",
-    "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\""
+    "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\"",
+    "test:supabase-integration": "node --test tests/supabase-usage-events.integration.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
