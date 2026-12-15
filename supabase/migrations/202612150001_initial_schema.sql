@@ -29,6 +29,8 @@ create policy "Users can update their own profile"
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
+grant select, insert, update on public.profiles to authenticated;
+
 -- Keep the privileged Auth trigger function outside exposed schemas.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
