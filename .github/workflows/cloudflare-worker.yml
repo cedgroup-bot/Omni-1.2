@@ -1,0 +1,50 @@
+name: Omni Cloudflare Worker Compatibility
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omni-cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  worker-build-and-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Next.js for Cloudflare Workers
+        run: npm run cloudflare:build
+      - name: Validate Worker deployment bundle without deploying
+        run: npx wrangler deploy --dry-run
+      - name: Start local Worker preview and smoke-test homepage
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/omni-worker-preview.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8787/ -o /tmp/omni-home.html; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/omni-worker-preview.log
+            exit 1
+          fi
+          grep -q "One Omni workspace" /tmp/omni-home.html
