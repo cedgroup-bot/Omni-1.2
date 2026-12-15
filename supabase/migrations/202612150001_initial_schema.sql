@@ -91,5 +91,54 @@ create policy "Users can record their own usage events"
 grant select, insert on public.usage_events to authenticated;
 grant usage, select on sequence public.usage_events_id_seq to authenticated;
 
+-- Atomic per-user limiter. The table is private; clients can only invoke this
+-- function for their own verified auth.uid().
+create table if not exists private.ai_rate_limits (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  window_started_at timestamptz not null default now(),
+  request_count integer not null default 0 check (request_count >= 0)
+);
+
+revoke all on table private.ai_rate_limits from public, anon, authenticated;
+
+create or replace function public.consume_ai_rate_limit()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  current_user_id uuid := auth.uid();
+  request_allowed boolean;
+begin
+  if current_user_id is null then
+    return false;
+  end if;
+
+  insert into private.ai_rate_limits (user_id, window_started_at, request_count)
+  values (current_user_id, now(), 1)
+  on conflict (user_id) do update
+  set
+    window_started_at = case
+      when private.ai_rate_limits.window_started_at <= now() - interval '1 minute' then now()
+      else private.ai_rate_limits.window_started_at
+    end,
+    request_count = case
+      when private.ai_rate_limits.window_started_at <= now() - interval '1 minute' then 1
+      else private.ai_rate_limits.request_count + 1
+    end;
+
+  select request_count <= 10
+    into request_allowed
+    from private.ai_rate_limits
+    where user_id = current_user_id;
+
+  return coalesce(request_allowed, false);
+end;
+$;
+
+revoke all on function public.consume_ai_rate_limit() from public, anon;
+grant execute on function public.consume_ai_rate_limit() to authenticated;
+
 -- Admin authorization is provisioned only by a trusted server/admin process
 -- using app_metadata, never by user-editable user_metadata.
