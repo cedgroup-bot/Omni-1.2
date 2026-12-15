@@ -18,6 +18,9 @@ export async function getVerifiedUser() {
 
 export async function createSessionCookie(idToken: string) {
   const decoded = await adminAuth().verifyIdToken(idToken);
+  if (decoded.email_verified !== true) {
+    throw new Error("Email verification is required.");
+  }
   if (Date.now() / 1000 - decoded.auth_time > 5 * 60) {
     throw new Error("Recent sign-in required.");
   }
