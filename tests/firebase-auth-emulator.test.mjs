@@ -41,8 +41,8 @@ test("Firebase Auth Emulator supports registration, verification, and sign-in", 
   });
   assert.equal(verification.response.status, 200, JSON.stringify(verification.payload));
 
-  // The Auth Emulator logs action links instead of returning the OOB code
-  // from accounts:sendOobCode. Read the emulator-only OOB-code inspection API.
+  // The Auth Emulator exposes generated verification codes through this
+  // emulator-only inspection endpoint rather than the sendOobCode response.
   const projectId = process.env.GCLOUD_PROJECT || "demo-no-project";
   const oobResponse = await fetch(
     `http://${authHost}/emulator/v1/projects/${projectId}/oobCodes`,
@@ -56,15 +56,13 @@ test("Firebase Auth Emulator supports registration, verification, and sign-in", 
 
   const applied = await authRequest("accounts:update", {
     oobCode: verificationCode,
-    returnSecureToken: true,
   });
   assert.equal(applied.response.status, 200, JSON.stringify(applied.payload));
-  assert.ok(applied.payload.idToken);
 
-  // Token responses do not consistently include emailVerified; verify the
-  // authoritative account record through accounts:lookup instead.
+  // accounts:update may return only the updated user record, not a fresh
+  // ID token. The original token remains suitable for looking up this user.
   const verifiedAccount = await authRequest("accounts:lookup", {
-    idToken: applied.payload.idToken,
+    idToken: registration.payload.idToken,
   });
   assert.equal(verifiedAccount.response.status, 200, JSON.stringify(verifiedAccount.payload));
   assert.equal(verifiedAccount.payload.users?.[0]?.emailVerified, true);
