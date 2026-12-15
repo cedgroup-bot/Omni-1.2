@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const schema=z.object({
  provider:z.enum(["openai","anthropic","google"]).default("openai"),
@@ -49,10 +50,17 @@ export async function POST(request:Request){
   payload=await upstream.json().catch(()=>({}));
  }catch{return NextResponse.json({error:"The model provider could not be reached."},{status:502});}
 
- const {error:usageError}=await supabase.from("usage_events").insert({
-  user_id:user.id,provider,model,status_code:upstream.status,input_characters:inputCharacters
- });
- if(usageError)console.error("Omni usage event could not be recorded:",usageError);
+ // Usage events are written server-side using the service-role key. It must never
+ // be imported into client components or exposed via a NEXT_PUBLIC_ variable.
+ try{
+  const admin=createAdminClient();
+  const {error:usageError}=await admin.from("usage_events").insert({
+   user_id:user.id,provider,model,status_code:upstream.status,input_characters:inputCharacters
+  });
+  if(usageError)console.error("Omni usage event could not be recorded:",usageError);
+ }catch(error){
+  console.error("Omni server-side usage logging is not configured:",error);
+ }
  if(!upstream.ok)return NextResponse.json({error:"The model provider request failed.",providerStatus:upstream.status},{status:502});
  return NextResponse.json({provider,model,result:payload});
 }
