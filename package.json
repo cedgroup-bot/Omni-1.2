@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "admin:set": "node scripts/set-admin.mjs",
-    "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\""
+    "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\"",
+    "cloudflare:build": "opennextjs-cloudflare build",
+    "cloudflare:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview"
   },
   "dependencies": {
     "firebase": "13.5.1",
@@ -30,6 +32,8 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
     "@firebase/rules-unit-testing": "6.0.0",
-    "firebase-tools": "14.22.0"
+    "firebase-tools": "14.22.0",
+    "@opennextjs/cloudflare": "1.21.0",
+    "wrangler": "4.68.0"
   }
 }
