@@ -37,7 +37,14 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_TEST_SERVICE_ROLE_KEY }}
           SUPABASE_TEST_USER_EMAIL: ${{ secrets.SUPABASE_TEST_USER_EMAIL }}
           SUPABASE_TEST_USER_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_PASSWORD }}
-        run: npm run test:supabase-integration
+        run: |
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY SUPABASE_SERVICE_ROLE_KEY SUPABASE_TEST_USER_EMAIL SUPABASE_TEST_USER_PASSWORD; do
+            if [ -z "$(printenv "$name")" ]; then
+              echo "Required integration-test secret is missing: $name" >&2
+              exit 1
+            fi
+          done
+          npm run test:supabase-integration
       - name: Lint
         run: npm run lint
       - name: Production build
