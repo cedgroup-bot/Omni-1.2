@@ -30,6 +30,24 @@ Omni is a premium, responsive AI workspace with account management, administrati
 
 Never expose the Firebase Admin service-account private key or AI provider keys in browser code. Only trusted server-side administration may grant the Firebase custom claim `admin: true`.
 
+## AI endpoint configuration and controls
+
+The chat API requires an explicit exact-ID model allowlist for each provider you enable. Configure these server-side environment variables (comma-separated when enabling multiple models):
+
+- `AI_ALLOWED_MODELS_OPENAI`
+- `AI_ALLOWED_MODELS_ANTHROPIC`
+- `AI_ALLOWED_MODELS_GOOGLE`
+
+A missing allowlist fails closed (HTTP 503); a model not listed is rejected (HTTP 400). Do not put these variables under `NEXT_PUBLIC_`.
+
+Optional controls:
+
+- `AI_SYSTEM_PROMPT`: server-owned instructions; callers cannot submit system messages.
+- `AI_MAX_OUTPUT_TOKENS`: bounded to 256–4096, default 2048.
+- Per-user usage throttling: 10 requests per minute and 100 requests per UTC day.
+
+Set model IDs to those currently supported by your provider account. Keep provider API keys server-only.
+
 ## Grant the first administrator
 
 1. Register an Omni account and verify its email address.
