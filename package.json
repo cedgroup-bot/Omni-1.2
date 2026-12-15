@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "admin:set": "node scripts/set-admin.mjs",
-    "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\""
+    "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\"",
+    "test:supabase-rate-limit-integration": "node --test tests/supabase-rate-limit-session.integration.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -25,7 +26,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.17",
     "@types/node": "22.19.1",
-    "@types/react": "19.2.7",
+    "@types/react": "19.2.3",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.1",
     "eslint-config-next": "16.5.1",
