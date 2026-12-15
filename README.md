@@ -1,33 +1,39 @@
 # Omni 1.2
 
 **Platform:** Web  
-**Stack:** Next.js, TypeScript, Tailwind CSS, Supabase  
-**Project:** Independent
+**Stack:** Next.js, TypeScript, Tailwind CSS, Firebase  
+**Project:** Completely independent
 
-Omni is a premium, responsive workspace for account management, administration, and multiple AI model providers.
+Omni is a premium, responsive AI workspace with account management, administration, usage controls, and support for multiple model providers.
 
 ## Foundation
 
 - Next.js App Router with TypeScript and Tailwind CSS v4
-- Supabase Auth registration, login, password recovery, cookie-based sessions, and sign-out
-- Protected user dashboard, editable profile details, and profile schema with Row Level Security
+- Firebase Authentication for email/password registration, email verification, login, and password recovery
+- Firebase Admin session cookies for server-side route and API authentication
+- Cloud Firestore for profiles, AI usage records, and per-user request throttling
+- Firestore Security Rules for owner-only profile access and trusted admin access
 - Server-side adapter foundation for OpenAI, Anthropic, and Google AI
-- Per-account AI request history and a basic limit of 10 requests per minute
-- Admin-only account directory and platform AI request totals
-- GitHub Actions typecheck and production build workflow
+- Admin-only account directory using Firebase Auth custom claims
+- GitHub Actions typecheck, lint, and production build workflow
 
 ## Local setup
 
 1. Use Node.js 22 or newer.
-2. Copy `.env.example` to `.env.local`.
-3. Add your Supabase project URL and publishable key.
-4. Configure the Supabase Auth site URL and allowlist the app URL plus `/auth/callback` as a redirect URL.
-5. Run `npm ci`.
-6. Apply `supabase/migrations/202612150001_initial_schema.sql` to your Supabase project.
-6. Run `npm run dev`.
+2. Create a **new Firebase project exclusively for Omni**. Do not reuse PeopleHub or Bluebook Lite.
+3. Register a Firebase Web App in the Omni Firebase project.
+4. Enable Email/Password in Firebase Authentication and enable Cloud Firestore.
+5. Copy `.env.example` to `.env.local` and fill in the Firebase Web app configuration.
+6. Create a service account for server-side Firebase Admin access and set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` as server-only secrets.
+7. Deploy Firestore rules with `firebase deploy --only firestore:rules`.
+8. Run `npm install`, then `npm run dev`.
 
-Only public Supabase URL/publishable-key values belong in `NEXT_PUBLIC_*`. Keep AI keys server-side. Never expose a Supabase service-role key in browser code.
+Never expose the Firebase Admin service-account private key or AI provider keys in browser code. Only trusted server-side administration may grant the Firebase custom claim `admin: true`.
+
+## Spark plan notes
+
+Firebase Authentication email/password is available on the no-cost Spark plan. Firestore has no-cost quotas, but reads, writes, storage, and bandwidth are limited. Exceeding Spark quotas can stop the affected service until the next quota period; do not enable billing without explicit approval.
 
 ## Status
 
-Initial web foundation only. Production deployment, real provider credentials, trusted admin-role provisioning, avatar uploads, full admin actions, audit logs, billing-grade usage accounting, and production controls remain to be implemented and tested.
+Firebase integration is underway. The Firebase project credentials, Firestore deployment, custom admin claim provisioning, end-to-end authentication tests, AI provider credentials, and production deployment still need configuration and verification.
