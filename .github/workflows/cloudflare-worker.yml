@@ -25,7 +25,7 @@ jobs:
       - name: Install locked application dependencies
         run: npm ci --no-audit --no-fund
       - name: Install temporary Cloudflare build tooling
-        run: npm install --no-save --package-lock=false --no-audit --no-fund @opennextjs/cloudflare@1.21.0 wrangler@4.160.1
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @opennextjs/cloudflare@1.21.0 wrangler@4.173.1
       - name: Build Next.js for Cloudflare Workers
         run: npm run cloudflare:build
       - name: Validate Worker deployment bundle without deploying
