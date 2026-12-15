@@ -36,4 +36,4 @@ Firebase Authentication email/password is available on the no-cost Spark plan. F
 
 ## Status
 
-Firebase integration is underway. The Firebase project credentials, Firestore and Storage deployment, custom admin claim provisioning, end-to-end authentication tests, AI provider credentials, and production deployment still need configuration and verification.
+Firebase integration is underway. The Firebase project credentials, Firestore and Storage deployment, custom admin claim provisioning, end-to-end authentication tests, AI provider credentials, and production deployment still need configuration and verification. Password-reset emails currently use Firebase’s default secure action handler; a branded custom email-action handler can be configured after Omni has a production domain.
