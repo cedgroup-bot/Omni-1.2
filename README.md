@@ -66,3 +66,16 @@ The repository also retains Firebase rules test tooling as a regression check; i
 ## CI and release readiness
 
 PR #1 must remain unmerged until both GitHub Actions workflows pass, production build completes, and a real end-to-end registration, confirmation, login, and password-reset cycle has been tested against the deployed domain.
+
+
+## Supabase usage logging integration test
+
+Run `npm run test:supabase-integration` against a dedicated Supabase test project and a non-admin test account. Set these environment variables (never commit their values):
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side only)
+- `SUPABASE_TEST_USER_EMAIL`
+- `SUPABASE_TEST_USER_PASSWORD`
+
+The test asserts that a service-role insert into `usage_events` persists with the verified test user's UUID, and that the same user's authenticated client receives PostgreSQL `42501` when attempting a direct INSERT. It cleans up its generated admin-path row. GitHub Actions reads these values from repository secrets named `SUPABASE_TEST_URL`, `SUPABASE_TEST_PUBLISHABLE_KEY`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `SUPABASE_TEST_USER_EMAIL`, and `SUPABASE_TEST_USER_PASSWORD`. If the secrets are absent, Node's test runner marks the integration test as skipped; a skipped test is not evidence that the live grants passed.
