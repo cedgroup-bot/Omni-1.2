@@ -59,7 +59,15 @@ test("Firebase Auth Emulator supports registration, verification, and sign-in", 
     returnSecureToken: true,
   });
   assert.equal(applied.response.status, 200, JSON.stringify(applied.payload));
-  assert.equal(applied.payload.emailVerified, true);
+  assert.ok(applied.payload.idToken);
+
+  // Token responses do not consistently include emailVerified; verify the
+  // authoritative account record through accounts:lookup instead.
+  const verifiedAccount = await authRequest("accounts:lookup", {
+    idToken: applied.payload.idToken,
+  });
+  assert.equal(verifiedAccount.response.status, 200, JSON.stringify(verifiedAccount.payload));
+  assert.equal(verifiedAccount.payload.users?.[0]?.emailVerified, true);
 
   const signIn = await authRequest("accounts:signInWithPassword", {
     email,
@@ -67,8 +75,12 @@ test("Firebase Auth Emulator supports registration, verification, and sign-in", 
     returnSecureToken: true,
   });
   assert.equal(signIn.response.status, 200, JSON.stringify(signIn.payload));
-  assert.equal(signIn.payload.emailVerified, true);
   assert.ok(signIn.payload.idToken);
+  const signedInAccount = await authRequest("accounts:lookup", {
+    idToken: signIn.payload.idToken,
+  });
+  assert.equal(signedInAccount.response.status, 200, JSON.stringify(signedInAccount.payload));
+  assert.equal(signedInAccount.payload.users?.[0]?.emailVerified, true);
 });
 
 test("Firebase Auth Emulator rejects invalid credentials", async () => {
