@@ -4,7 +4,8 @@ import { Activity, ShieldCheck, Users } from "lucide-react";
 
 export default async function AdminPage() {
   const supabase = await createClient();
-  const { data: { claims } } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = error ? null : data?.claims;
   if (!claims?.sub) redirect("/login");
   const appMetadata = claims.app_metadata as { role?: string } | undefined;
   if (appMetadata?.role !== "admin") redirect("/dashboard");
