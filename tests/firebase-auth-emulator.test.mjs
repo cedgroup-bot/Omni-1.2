@@ -28,17 +28,25 @@ test("Firebase Auth Emulator supports registration, verification, and sign-in", 
   assert.equal(registration.response.status, 200, JSON.stringify(registration.payload));
   assert.equal(registration.payload.email, email);
   assert.ok(registration.payload.idToken);
-  assert.equal(registration.payload.emailVerified, false);
+
+  const initialAccount = await authRequest("accounts:lookup", {
+    idToken: registration.payload.idToken,
+  });
+  assert.equal(initialAccount.response.status, 200, JSON.stringify(initialAccount.payload));
+  assert.equal(initialAccount.payload.users?.[0]?.emailVerified, false);
 
   const verification = await authRequest("accounts:sendOobCode", {
     requestType: "VERIFY_EMAIL",
     idToken: registration.payload.idToken,
   });
   assert.equal(verification.response.status, 200, JSON.stringify(verification.payload));
-  assert.ok(verification.payload.oobLink, "Auth Emulator should return a verification link");
 
-  const verificationCode = new URL(verification.payload.oobLink).searchParams.get("oobCode");
-  assert.ok(verificationCode, "Verification link should contain an oobCode");
+  const verificationCode =
+    verification.payload.oobCode ??
+    (verification.payload.oobLink
+      ? new URL(verification.payload.oobLink).searchParams.get("oobCode")
+      : null);
+  assert.ok(verificationCode, "Auth Emulator should return an email verification code");
 
   const applied = await authRequest("accounts:update", {
     oobCode: verificationCode,
