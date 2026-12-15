@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
+import { useSearchParams } from "next/navigation";
+import { firebaseAuth } from "@/lib/firebase/client";
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
+  const params = useSearchParams();
+  const code = params.get("oobCode") || "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -15,17 +17,13 @@ export default function ResetPasswordPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (password !== confirm) {
-      setError("The passwords do not match.");
-      return;
-    }
+    if (!code) { setError("Open this page from the password reset email."); return; }
+    if (password !== confirm) { setError("The passwords do not match."); return; }
     setBusy(true);
     try {
-      const supabase = createClient();
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) throw updateError;
-      router.replace("/dashboard");
-      router.refresh();
+      await verifyPasswordResetCode(firebaseAuth(), code);
+      await confirmPasswordReset(firebaseAuth(), code, password);
+      window.location.replace("/login");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update your password. Request a new reset link.");
     } finally {
