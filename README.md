@@ -1,48 +1,68 @@
 # Omni 1.2
 
 **Platform:** Web  
-**Stack:** Next.js, TypeScript, Tailwind CSS, Firebase  
-**Project:** Completely independent
+**Stack:** Next.js, TypeScript, Tailwind CSS, Supabase  
+**Project:** Independent application
 
-Omni is a premium, responsive AI workspace with account management, administration, usage controls, and support for multiple model providers.
+Omni is a responsive AI workspace with account management, administration, usage controls, and support for multiple model providers.
 
 ## Foundation
 
 - Next.js App Router with TypeScript and Tailwind CSS v4
-- Firebase Authentication for email/password registration, email verification, login, and password recovery
-- Firebase Admin session cookies for server-side route and API authentication
-- Cloud Firestore for profiles, AI usage records, and per-user request throttling
-- Firestore Security Rules for owner-only profile access and trusted admin access
-- Server-side adapter foundation for OpenAI, Anthropic, and Google AI
-- Admin-only account directory using Firebase Auth custom claims
-- GitHub Actions typecheck, lint, and production build workflow
+- Supabase Auth for email/password registration, email confirmation, login, and password recovery
+- Supabase Postgres for profiles, AI usage records, and per-user request throttling
+- Row Level Security (RLS) for owner-scoped user data and protected administrative operations
+- Server-side AI provider adapters for OpenAI, Anthropic, and Google AI
+- GitHub Actions typecheck, lint, production build, and Firestore rules regression tests
 
 ## Local setup
 
 1. Use Node.js 24 or newer.
-2. Create a **new Firebase project exclusively for Omni**. Do not reuse PeopleHub or Bluebook Lite.
-3. Register a Firebase Web App in the Omni Firebase project.
-4. Enable Email/Password in Firebase Authentication and enable Cloud Firestore.
-5. Copy `.env.example` to `.env.local` and fill in the Firebase Web app configuration.
-6. Create a service account for server-side Firebase Admin access and set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` as server-only secrets.
-7. Deploy Firestore rules with `firebase deploy --only firestore:rules`.
-8. Run `npm install`, then `npm run dev`.
+2. Create or use the dedicated **Omni** Supabase project.
+3. Copy `.env.example` to `.env.local`.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the Omni project's API URL and publishable key.
+5. Configure Supabase Auth as described below.
+6. Run `npm install`, then `npm run dev`.
 
-Never expose the Firebase Admin service-account private key or AI provider keys in browser code. Only trusted server-side administration may grant the Firebase custom claim `admin: true`.
+Never put a Supabase secret/service-role key or AI provider key in a `NEXT_PUBLIC_*` variable or browser code.
 
-## Grant the first administrator
+## Supabase Auth configuration
 
-1. Register an Omni account and verify its email address.
-2. In Firebase Console, open Authentication → Users and copy that account's UID.
-3. On a trusted machine, set the three Firebase Admin environment variables from your service account and run `npm run admin:set -- YOUR_FIREBASE_UID`.
-4. Sign out and sign back in so Firebase refreshes the user's custom claims.
+In Supabase Dashboard → Authentication → URL Configuration:
 
-Never expose the service-account key in the browser or commit it to GitHub.
+- Set **Site URL** to the production origin, for example `https://your-production-domain.example`.
+- Add `http://localhost:3000/**` for local development.
+- Add the exact production origin and callback paths, for example `https://your-production-domain.example/**`.
+- If using Vercel previews, add the appropriate preview URL pattern for the actual Vercel account/team.
 
-## Spark plan notes
+In Authentication → Sign In / Providers → Email:
 
-Firebase Authentication email/password is available on the no-cost Spark plan. Firestore has no-cost quotas, but reads, writes, storage, and bandwidth are limited. Exceeding Spark quotas can stop the affected service until the next quota period; do not enable billing without explicit approval.
+- Enable email/password sign-in.
+- Enable **Confirm email** so new users must verify their email before signing in.
 
-## Status
+The registration flow redirects to `/auth/callback?next=/dashboard`. Password recovery redirects to `/auth/callback?next=/reset-password`. Both URLs must be allowed by the project's redirect URL list. The callback exchanges the PKCE code for a server-side session.
 
-Firebase integration is underway. Omni is designed to start on the Firebase Spark plan using Authentication and Firestore. **Cloud Storage for Firebase requires Blaze billing as of February 3, 2026, so file uploads are intentionally excluded** to avoid requiring a payment method. The Firebase project credentials, Firestore deployment, custom admin claim provisioning, end-to-end authentication tests, AI provider credentials, and production deployment still need configuration and verification. Password-reset emails currently use Firebase’s default secure action handler; a branded custom email-action handler can be configured after Omni has a production domain.
+## Deployment environment
+
+Set these in the hosting provider's production and preview environments as appropriate:
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Omni Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Omni Supabase publishable key |
+| `OPENAI_API_KEY` | Optional server-side OpenAI provider |
+| `ANTHROPIC_API_KEY` | Optional server-side Anthropic provider |
+| `GOOGLE_AI_API_KEY` | Optional server-side Google AI provider |
+| `AI_DEFAULT_PROVIDER` | Optional provider selector; defaults to `openai` |
+
+Only the two Supabase public values belong in browser-visible environment variables. AI provider keys must remain server-only. Do not add Supabase secret/service-role keys to the frontend.
+
+## Data and security
+
+The Omni Supabase project contains the application tables and ownership policies. Keep RLS enabled for all exposed user-data tables. Do not disable RLS to work around permission errors. Supabase security checks should remain clear before merging.
+
+The repository also retains Firebase rules test tooling as a regression check; it is not the active authentication or application data backend for this migration.
+
+## CI and release readiness
+
+PR #1 must remain unmerged until both GitHub Actions workflows pass, production build completes, and a real end-to-end registration, confirmation, login, and password-reset cycle has been tested against the deployed domain.
