@@ -30,6 +30,15 @@ Omni is a premium, responsive AI workspace with account management, administrati
 
 Never expose the Firebase Admin service-account private key or AI provider keys in browser code. Only trusted server-side administration may grant the Firebase custom claim `admin: true`.
 
+## Grant the first administrator
+
+1. Register an Omni account and verify its email address.
+2. In Firebase Console, open Authentication → Users and copy that account's UID.
+3. On a trusted machine, set the three Firebase Admin environment variables from your service account and run `npm run admin:set -- YOUR_FIREBASE_UID`.
+4. Sign out and sign back in so Firebase refreshes the user's custom claims.
+
+Never expose the service-account key in the browser or commit it to GitHub.
+
 ## Spark plan notes
 
 Firebase Authentication email/password is available on the no-cost Spark plan. Firestore has no-cost quotas, but reads, writes, storage, and bandwidth are limited. Exceeding Spark quotas can stop the affected service until the next quota period; do not enable billing without explicit approval.
