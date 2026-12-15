@@ -17,7 +17,7 @@ export default function ForgotPasswordPage() {
     setMessage("");
     setError("");
     try {
-      await sendPasswordResetEmail(firebaseAuth(), email.trim(), { url: `${window.location.origin}/reset-password`, handleCodeInApp: false });
+      await sendPasswordResetEmail(firebaseAuth(), email.trim());
       setMessage("If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to request a reset link.");
