@@ -19,7 +19,7 @@ Omni is a premium, responsive AI workspace with account management, administrati
 
 ## Local setup
 
-1. Use Node.js 22 or newer.
+1. Use Node.js 24 or newer.
 2. Create a **new Firebase project exclusively for Omni**. Do not reuse PeopleHub or Bluebook Lite.
 3. Register a Firebase Web App in the Omni Firebase project.
 4. Enable Email/Password in Firebase Authentication and enable Cloud Firestore.
@@ -36,4 +36,4 @@ Firebase Authentication email/password is available on the no-cost Spark plan. F
 
 ## Status
 
-Firebase integration is underway. The Firebase project credentials, Firestore deployment, custom admin claim provisioning, end-to-end authentication tests, AI provider credentials, and production deployment still need configuration and verification.
+Firebase integration is underway. The Firebase project credentials, Firestore and Storage deployment, custom admin claim provisioning, end-to-end authentication tests, AI provider credentials, and production deployment still need configuration and verification.
