@@ -10,7 +10,9 @@ async function main() {
     throw new Error("Usage: npm run admin:set -- FIREBASE_AUTH_UID (with Firebase Admin credentials configured)");
   }
   const app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }), projectId });
-  const auth = getAuth(app);\n  const user = await auth.getUser(uid);\n  await auth.setCustomUserClaims(uid, { ...(user.customClaims || {}), admin: true });
+  const auth = getAuth(app);
+  const user = await auth.getUser(uid);
+  await auth.setCustomUserClaims(uid, { ...(user.customClaims || {}), admin: true });
   console.log(`Granted admin custom claim to Firebase user ${uid} in project ${projectId}.`);
 }
 
