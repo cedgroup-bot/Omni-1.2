@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { adminAuth } from "./admin";
+import { hasRecentAuthentication } from "./session-policy.mjs";
 
 const COOKIE_NAME = "__session";
 const SESSION_DURATION = 5 * 24 * 60 * 60 * 1000;
@@ -17,11 +18,11 @@ export async function getVerifiedUser() {
 }
 
 export async function createSessionCookie(idToken: string) {
-  const decoded = await adminAuth().verifyIdToken(idToken);
+  const decoded = await adminAuth().verifyIdToken(idToken, true);
   if (decoded.email_verified !== true) {
     throw new Error("Email verification is required.");
   }
-  if (Date.now() / 1000 - decoded.auth_time > 5 * 60) {
+  if (!hasRecentAuthentication(decoded.auth_time)) {
     throw new Error("Recent sign-in required.");
   }
   return adminAuth().createSessionCookie(idToken, { expiresIn: SESSION_DURATION });
