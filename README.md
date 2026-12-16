@@ -1,55 +1,55 @@
-# Omni 1.2
+# OMNI 1.2
 
 **Platform:** Web  
-**Stack:** Next.js, TypeScript, Tailwind CSS, Firebase  
-**Project:** Completely independent
+**Stack:** Next.js, TypeScript, Tailwind CSS, Firebase Authentication, Cloud Firestore, Cloudflare Workers  
+**Firebase project:** `omni-1-2` (`311213153427`)
 
-Omni is a multi-user AI workspace. Each person signs up for an individual account and receives a private workspace. Shared resources, when introduced, must be explicitly granted and checked server-side.
+OMNI is a multi-user workspace. Each person creates an individual account and gets a private workspace. The project is independent; do not reuse PeopleHub, Bluebook Lite, or another project's Firebase configuration or credentials.
 
-## Account and workspace security
+## Security model
 
-- Firebase Authentication provides email/password registration, email verification, login, and password recovery.
-- Firebase Admin session cookies authenticate protected server routes and pages.
-- Every private profile, usage event, rate-limit record, conversation, and future workspace resource is scoped to the authenticated Firebase UID.
-- Firestore rules enforce owner-only profile and usage access. A broad `admin` custom claim does not bypass user isolation.
-- There is no universal admin account and no forced admin dashboard.
-- Any future operational/admin capability must be a separate, explicitly authorized role with narrowly scoped permissions and audit logging. It must not silently expose private user workspaces.
-- The AI provider adapter runs server-side. Provider keys are never sent to the browser.\n- Conversation metadata and message history are stored server-side under an owner UID; every API read/write checks that owner. Browser clients are denied direct access to conversation collections by Firestore rules.\n- Personal projects support owner-scoped creation, listing, editing, and deletion through authenticated APIs. Direct browser access to project records is denied by Firestore rules. Project file uploads are available for private UID-scoped paths in Firebase Storage, with a 20 MB limit and an allowlist of document, image, and text types. File sharing is not enabled. Configure `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, deploy Storage rules with `firebase deploy --only storage`, and configure bucket CORS for the app origin to support authenticated blob downloads. Deleting a project from the UI also attempts to remove its stored files first. Storage rules are covered by Firebase Storage Emulator tests. Users should not put secrets or highly sensitive personal data into AI prompts.
+- Users register with email/password, verify their email, and sign in to their own account.
+- Server routes verify Firebase ID-token signatures against Google's published signing certificates using Web Crypto. No Firebase Admin SDK or service-account private key is required.
+- The server session cookie is HttpOnly, SameSite=Lax, and limited to the remaining lifetime of the verified ID token (up to one hour).
+- Firestore rules enforce owner-only access using the authenticated Firebase UID. A custom `admin` claim does not grant access to another user's private records.
+- There is no universal admin account or forced admin dashboard.
+- Project and conversation API routes check ownership before returning or changing private data.
+- AI generation is deliberately disabled in the zero-billing baseline.
+- Client-side usage-event reads and writes are disabled. Do not re-enable them until trusted server-side accounting exists.
+- No Firebase service-account credentials are required or accepted by this architecture.
 
-## Local setup
+## Firebase Web App configuration
 
-1. Use Node.js 24 or newer.
-2. Create a **new Firebase project exclusively for Omni**. Do not reuse PeopleHub or Bluebook Lite.
-3. Register a Firebase Web App in the Omni Firebase project.
-4. Enable Email/Password in Firebase Authentication and enable Cloud Firestore.
-5. Copy `.env.example` to `.env.local` and fill in the Firebase Web app configuration.
-6. Configure the Firebase Web App variables for project `omni-1-2`. This deployment uses keyless Firebase ID-token verification; no Firebase service-account key or Firebase Admin SDK is required.
-7. Deploy Firestore rules with `firebase deploy --only firestore:rules`.
-8. Run `npm install`, then `npm run dev`.
+Create/register a Firebase Web App in the dedicated `omni-1-2` project. Enable Email/Password sign-in and email verification. Configure these GitHub Actions repository variables for production and matching local values in `.env.local`:
 
-Never expose the Firebase Admin service-account private key or AI provider keys in browser code or commit them to GitHub.
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` = `omni-1-2.firebaseapp.com`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID` = `omni-1-2`
+- `NEXT_PUBLIC_FIREBASE_APP_ID` = an app ID beginning `1:311213153427:`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` = `311213153427`
 
-## Spark plan notes
+The production workflow validates that these values target OMNI's Firebase project before deployment. These are Firebase Web App configuration values, not service-account secrets. Do not create or add `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, or a Firebase Admin SDK dependency.
 
-Firebase Authentication email/password and Firestore have no-cost Spark-plan allowances. Important: Cloud Storage for Firebase requires the pay-as-you-go Blaze plan as of February 3, 2026, including access to default buckets. Do not upgrade or attach a billing account without explicit approval. File upload code is present but will not work on Spark; keep it disabled until storage billing is explicitly approved and budget alerts/limits are reviewed.
+## Zero-billing constraints
 
-## Production Firebase authentication
+- Do not enable Firebase Blaze, Cloud Storage billing, paid AI APIs, or paid Cloudflare products without explicit approval.
+- AI generation and usage reporting are disabled.
+- Firebase Storage upload code/rules are not a promise that uploads are available on the no-billing configuration. Keep uploads disabled unless the project's current Firebase plan explicitly supports the required bucket without billing.
+- Use Firebase Authentication and Firestore within their current free-tier limits; monitor quotas and stop before any paid upgrade is required.
 
-The browser Firebase configuration is public client configuration. Server-side session creation also requires a Firebase Admin service account on the Cloudflare Worker:
+## Local development
 
-- `NEXT_PUBLIC_FIREBASE_API_KEY` — Firebase Web App API key
-- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` — `omni-1-2.firebaseapp.com`
-- `NEXT_PUBLIC_FIREBASE_PROJECT_ID` — `omni-1-2`
-- `NEXT_PUBLIC_FIREBASE_APP_ID` — Web App ID beginning `1:311213153427:`
-- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` — `311213153427`
+1. Install Node.js 24 or newer.
+2. Configure the Firebase Web App variables above in `.env.local`.
+3. Install dependencies: `npm ci`.
+4. Run the app: `npm run dev`.
+5. Run security checks: `npm run test:security`.
+6. Run Firebase emulator tests: `npm run test:emulators`.
 
-These are Firebase Web App configuration values, not service-account credentials. Never add `FIREBASE_CLIENT_EMAIL` or `FIREBASE_PRIVATE_KEY` for this keyless architecture.
-- `FIREBASE_PROJECT_ID` — optional when `NEXT_PUBLIC_FIREBASE_PROJECT_ID` is already configured
+Deploy Firestore rules only after reviewing the target project and confirming it is `omni-1-2`.
 
-Configure the Admin credentials as Cloudflare Worker secrets for `omni-1-2`; never commit them to the repository or expose them in browser variables. The production deployment workflow checks that the required secret names exist before deployment and then smoke-tests `/`, `/login`, `/register`, and `/api/health`.
+## Verification boundaries
 
-The health endpoint verifies that the client configuration is present and that the Firebase Admin SDK can initialize. It never returns credential values or underlying initialization errors.
+A passing CI build, emulator suite, Cloudflare dry-run, local Worker preview, or `/api/health` response does **not** prove that live production registration, email verification, sign-in, session creation, or two-account isolation works. Those require end-to-end tests against the real OMNI Firebase project using two separate test accounts.
 
-## Product status
-
-Registration, email verification, secure sessions, private profiles, usage tracking, and the authenticated AI request endpoint are implemented. AI providers remain unavailable until their server-side API keys are configured. A successful build or health check is not proof of live sign-in, user isolation, or provider functionality; those require end-to-end production tests with two separate accounts.
+The production deployment workflow is separate from pull-request validation. Do not merge or deploy until the current pull-request checks pass and production configuration has been verified.
