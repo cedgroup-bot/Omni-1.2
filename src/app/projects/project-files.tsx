@@ -40,7 +40,17 @@ export function ProjectFiles({projectId}:{projectId:string}) {
     setFiles(rows.sort((a,b)=>a.name.localeCompare(b.name)));
   }
 
-  useEffect(()=>{ void refresh().catch(e=>setError(e instanceof Error?e.message:"Could not load project files.")); },[projectId]);
+  useEffect(()=>{
+    let active=true;
+    listAll(projectFolder())
+      .then(result=>Promise.all(result.items.map(async item=>{
+        const metadata=await getMetadata(item);
+        return {path:item.fullPath,name:metadata.customMetadata?.originalName || item.name,size:metadata.size,contentType:metadata.contentType || "application/octet-stream"};
+      })))
+      .then(rows=>{if(active) setFiles(rows.sort((a,b)=>a.name.localeCompare(b.name)));})
+      .catch(e=>{if(active) setError(e instanceof Error?e.message:"Could not load project files.");});
+    return ()=>{active=false;};
+  },[projectId]);
 
   async function upload(event:React.ChangeEvent<HTMLInputElement>) {
     const input=event.currentTarget;
