@@ -48,7 +48,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken }),
       });
-      if (!response.ok) throw new Error("Could not establish a secure session. Please try again.");
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(typeof result?.error === "string"
+          ? result.error
+          : "Could not establish a secure session. Please try again.");
+      }
       router.replace("/dashboard");
       router.refresh();
     } catch (error) {
