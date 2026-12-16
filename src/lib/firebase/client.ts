@@ -10,6 +10,7 @@ const config = {
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "omni-1-4d3c7",
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:323075292006:web:3dc14f401558652f51a6a7",
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "323075292006",
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
 };
 
 export function getFirebaseApp() {
