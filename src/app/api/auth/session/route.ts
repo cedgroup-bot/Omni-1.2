@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { createSessionCookie, sessionCookieName, sessionDuration } from "@/lib/firebase/session";
-import { hasTrustedRequestOrigin } from "@/lib/security/request-origin.mjs";
+import { hasJsonContentType, hasTrustedRequestOrigin } from "@/lib/security/request-origin.mjs";
 
 export async function POST(request: Request) {
   if (!hasTrustedRequestOrigin(request)) {
     return NextResponse.json({ error: "Untrusted request origin." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
-  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+  if (!hasJsonContentType(request)) {
     return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415, headers: { "Cache-Control": "no-store" } });
   }
 
