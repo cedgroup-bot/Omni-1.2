@@ -25,7 +25,15 @@ export async function POST(request: Request) {
       maxAge: Math.floor(sessionDuration / 1000),
     });
     return response;
-  } catch {
-    return NextResponse.json({ error: "Could not establish a secure session." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  } catch (cause) {
+    const detail = cause instanceof Error ? cause.message : "";
+    const missingAdminCredentials = detail.includes("Firebase Admin credentials are not configured");
+    const message = missingAdminCredentials
+      ? "Server authentication is not configured. The deployment is missing Firebase Admin credentials."
+      : "Could not establish a secure session. Check Firebase Admin configuration and try again.";
+    return NextResponse.json({ error: message }, {
+      status: missingAdminCredentials ? 503 : 401,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 }
