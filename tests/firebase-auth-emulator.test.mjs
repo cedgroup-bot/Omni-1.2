@@ -90,3 +90,40 @@ test("Firebase Auth Emulator rejects invalid credentials", async () => {
   assert.equal(result.response.status, 400);
   assert.equal(result.payload.error?.message, "EMAIL_NOT_FOUND");
 });
+
+test("two registered accounts receive distinct identities and cannot exchange identity tokens", async () => {
+  const password = "Omni-emulator-test-2026!";
+  const aliceEmail = `alice-${randomUUID()}@example.test`;
+  const bobEmail = `bob-${randomUUID()}@example.test`;
+
+  const [aliceRegistration, bobRegistration] = await Promise.all([
+    authRequest("accounts:signUp", { email: aliceEmail, password, returnSecureToken: true }),
+    authRequest("accounts:signUp", { email: bobEmail, password, returnSecureToken: true }),
+  ]);
+  assert.equal(aliceRegistration.response.status, 200, JSON.stringify(aliceRegistration.payload));
+  assert.equal(bobRegistration.response.status, 200, JSON.stringify(bobRegistration.payload));
+  assert.notEqual(aliceRegistration.payload.localId, bobRegistration.payload.localId);
+  assert.ok(aliceRegistration.payload.idToken);
+  assert.ok(bobRegistration.payload.idToken);
+
+  const [aliceLookup, bobLookup] = await Promise.all([
+    authRequest("accounts:lookup", { idToken: aliceRegistration.payload.idToken }),
+    authRequest("accounts:lookup", { idToken: bobRegistration.payload.idToken }),
+  ]);
+  assert.equal(aliceLookup.response.status, 200);
+  assert.equal(bobLookup.response.status, 200);
+  assert.equal(aliceLookup.payload.users?.[0]?.localId, aliceRegistration.payload.localId);
+  assert.equal(bobLookup.payload.users?.[0]?.localId, bobRegistration.payload.localId);
+  assert.notEqual(aliceLookup.payload.users?.[0]?.localId, bobLookup.payload.users?.[0]?.localId);
+
+  const aliceLogin = await authRequest("accounts:signInWithPassword", {
+    email: aliceEmail, password, returnSecureToken: true,
+  });
+  const bobLogin = await authRequest("accounts:signInWithPassword", {
+    email: bobEmail, password, returnSecureToken: true,
+  });
+  assert.equal(aliceLogin.response.status, 200);
+  assert.equal(bobLogin.response.status, 200);
+  assert.equal(aliceLogin.payload.localId, aliceRegistration.payload.localId);
+  assert.equal(bobLogin.payload.localId, bobRegistration.payload.localId);
+});

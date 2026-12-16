@@ -33,6 +33,9 @@ test("readiness rejects configuration accidentally pointing at another Firebase 
 test("keyless auth can be configured while privileged Admin data routes remain unavailable", () => {
   const result = evaluateOmniHealth(configured);
   assert.equal(result.checks.firebaseClientConfigured, true);
+  assert.equal(result.checks.firebaseAuthDomainMatches, true);
+  assert.equal(result.checks.firebaseSenderMatches, true);
+  assert.equal(result.checks.firebaseAppIdMatches, true);
   assert.equal(result.capabilities.keylessFirebaseAuthenticationConfigured, true);
   assert.equal(result.checks.firebaseAdminConfigured, false);
   assert.equal(result.capabilities.privilegedFirestoreRoutesConfigured, false);
@@ -49,4 +52,18 @@ test("full readiness requires matching project config and all remaining Admin cr
   });
   assert.equal(result.ok, true);
   assert.equal(result.status, 200);
+});
+
+test("readiness rejects stale Firebase Auth domain, sender ID and app ID", () => {
+  const result = evaluateOmniHealth({
+    ...configured,
+    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "omni-1-4d3c7.firebaseapp.com",
+    NEXT_PUBLIC_FIREBASE_APP_ID: "1:323075292006:web:old",
+    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "323075292006",
+  });
+  assert.equal(result.checks.firebaseProjectMatches, true);
+  assert.equal(result.checks.firebaseAuthDomainMatches, false);
+  assert.equal(result.checks.firebaseSenderMatches, false);
+  assert.equal(result.checks.firebaseAppIdMatches, false);
+  assert.equal(result.checks.firebaseClientConfigured, false);
 });
