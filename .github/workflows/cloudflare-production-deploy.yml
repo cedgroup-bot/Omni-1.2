@@ -1,8 +1,8 @@
 name: Omni Cloudflare Production Deploy
 
+# Production must never deploy as a side effect of merging or pushing to main.
+# Keep this workflow manual and require the exact confirmation string.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       confirm_production:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'push' || inputs.confirm_production == 'deploy' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == 'deploy' }}
     runs-on: ubuntu-latest
     environment: production
     steps:
