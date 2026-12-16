@@ -47,7 +47,7 @@ async function checkHealth() {
       failures.push("/api/health: Firebase readiness failed");
       return;
     }
-    console.log("PASS /api/health: Firebase client configured and Admin SDK initialized");
+    console.log("PASS /api/health: Firebase Web App configuration reports ready; live sign-in is not verified");
   } catch (error) {
     const name = error && typeof error === "object" && typeof error.name === "string"
       ? error.name
