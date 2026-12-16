@@ -5,10 +5,10 @@ import path from "node:path";
 
 const root = path.resolve("src");
 const forbidden = [
-  /from\\s+["']firebase-admin(?:\\/[^"']*)?["']/,
-  /import\\s*\\(\\s*["']firebase-admin(?:\\/[^"']*)?["']\\s*\\)/,
-  /from\\s+["']@\\/lib\\/firebase\\/admin["']/,
-  /import\\s*\\(\\s*["']@\\/lib\\/firebase\\/admin["']\\s*\\)/,
+  /from\s+["']firebase-admin(?:\/[^"']*)?["']/,
+  /import\s*\\(\s*["']firebase-admin(?:\/[^"']*)?["']\s*\\)/,
+  /from\s+["']@\/lib\/firebase\/admin["']/,
+  /import\s*\\(\s*["']@\/lib\/firebase\/admin["']\s*\\)/,
 ];
 
 async function sourceFiles(directory) {
@@ -17,7 +17,7 @@ async function sourceFiles(directory) {
   for (const entry of entries) {
     const full = path.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await sourceFiles(full));
-    else if (/\\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(full);
+    else if (/\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(full);
   }
   return files;
 }
@@ -34,6 +34,6 @@ test("Firebase Admin SDK is absent from application source and dependencies", as
   assert.equal(packageJson.dependencies?.["firebase-admin"], undefined, "firebase-admin must not be a direct runtime dependency");
   assert.equal(lock.packages?.[""].dependencies?.["firebase-admin"], undefined, "lockfile root must not depend on firebase-admin");
   assert.equal(lock.packages?.["node_modules/firebase-admin"], undefined, "lockfile must not install firebase-admin");
-  await assert.rejects(access(path.join(root, "lib/firebase/admin.ts")), "legacy Admin SDK adapter must be deleted");
+  await assert.rejects(access(path.join(root, "lib/firebase/admin.ts")), { code: "ENOENT" });
   assert.deepEqual(violations, [], "No application source may import Firebase Admin SDK");
 });
