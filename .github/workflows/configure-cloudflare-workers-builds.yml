@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/cloudflare-workers-build-config
+  workflow_dispatch:
 
 permissions:
   contents: read
