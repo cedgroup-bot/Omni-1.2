@@ -53,10 +53,7 @@ export function ProjectsWorkspace() {
       const user=firebaseAuth().currentUser;
       const bucket=process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
       if(!user) throw new Error("Your sign-in session expired. Sign in again.");
-      if(!bucket) throw new Error("Firebase Storage bucket is not configured.");
-      const folder=ref(getStorage(getFirebaseApp(),"gs://"+bucket),"users/"+user.uid+"/projects/"+id);
-      const existing=await listAll(folder);
-      await Promise.all(existing.items.map(item=>deleteObject(item)));
+      if(bucket) {\n        const folder=ref(getStorage(getFirebaseApp(),"gs://"+bucket),"users/"+user.uid+"/projects/"+id);\n        const existing=await listAll(folder);\n        await Promise.all(existing.items.map(item=>deleteObject(item)));\n      }
       const response=await fetch("/api/projects/"+encodeURIComponent(id),{method:"DELETE"});
       const data=await response.json() as {error?:string};
       if (!response.ok) throw new Error(data.error || "Could not delete project.");
