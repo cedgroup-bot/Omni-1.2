@@ -22,7 +22,18 @@ export function ProjectsWorkspace() {
     if (!response.ok) throw new Error(data.error || "Could not load projects.");
     setProjects(data.projects || []);
   }
-  useEffect(()=>{ void load().catch(e=>setError(e instanceof Error?e.message:"Could not load projects.")); },[]);
+  useEffect(()=>{
+    let active=true;
+    fetch("/api/projects",{cache:"no-store"})
+      .then(async response=>{
+        const data=await response.json() as {projects?:Project[];error?:string};
+        if(!response.ok) throw new Error(data.error || "Could not load projects.");
+        return data.projects || [];
+      })
+      .then(items=>{if(active) setProjects(items);})
+      .catch(e=>{if(active) setError(e instanceof Error?e.message:"Could not load projects.");});
+    return ()=>{active=false;};
+  },[]);
 
   function reset() { setName(""); setDescription(""); setEditing(""); }
 
