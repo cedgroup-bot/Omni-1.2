@@ -122,3 +122,16 @@ test("unauthenticated users cannot access protected collections", async () => {
     createdAt: serverTimestamp(),
   }));
 });
+
+test("an admin custom claim does not grant access to another user's private data", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const claimedAdmin = env.authenticatedContext("operator", { admin: true }).firestore();
+  await assertSucceeds(setDoc(doc(alice, "profiles/alice"), {
+    displayName: "Alice",
+    bio: "",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(getDoc(doc(claimedAdmin, "profiles/alice")));
+  await assertFails(getDocs(collection(claimedAdmin, "usageEvents")));
+});
