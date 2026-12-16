@@ -25,7 +25,29 @@ export async function POST(request: Request) {
       maxAge: Math.floor(sessionDuration / 1000),
     });
     return response;
-  } catch {
-    return NextResponse.json({ error: "Could not establish a secure session." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    // Log only a safe error classification. Never log ID tokens, cookies,
+    // service-account fields, request bodies, or raw exception messages.
+    const diagnostic = error && typeof error === "object"
+      ? error as { name?: unknown; code?: unknown; message?: unknown }
+      : {};
+    const message = typeof diagnostic.message === "string" ? diagnostic.message : "";
+    const reason = /credentials are not configured/i.test(message)
+      ? "FIREBASE_ADMIN_SECRETS_MISSING"
+      : /email verification/i.test(message)
+        ? "FIREBASE_EMAIL_NOT_VERIFIED"
+        : /recent sign-in/i.test(message)
+          ? "FIREBASE_RECENT_SIGN_IN_REQUIRED"
+          : "FIREBASE_SESSION_CREATION_FAILED";
+    console.error("[auth/session] Session creation failed", {
+      reason,
+      name: typeof diagnostic.name === "string" ? diagnostic.name : "UnknownError",
+      code: typeof diagnostic.code === "string" ? diagnostic.code : undefined,
+    });
+    const status = reason === "FIREBASE_ADMIN_SECRETS_MISSING" ? 503 : 401;
+    return NextResponse.json(
+      { error: status === 503 ? "Authentication service is not configured." : "Could not establish a secure session." },
+      { status, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
