@@ -1,15 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdir, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve("src");
-const allowedLegacyModule = path.join(root, "lib/firebase/admin.ts");
 const forbidden = [
-  /from\s+["']firebase-admin(?:\/[^"']*)?["']/,
-  /import\s*\(\s*["']firebase-admin(?:\/[^"']*)?["']\s*\)/,
-  /from\s+["']@\/lib\/firebase\/admin["']/,
-  /import\s*\(\s*["']@\/lib\/firebase\/admin["']\s*\)/,
+  /from\\s+["']firebase-admin(?:\\/[^"']*)?["']/,
+  /import\\s*\\(\\s*["']firebase-admin(?:\\/[^"']*)?["']\\s*\\)/,
+  /from\\s+["']@\\/lib\\/firebase\\/admin["']/,
+  /import\\s*\\(\\s*["']@\\/lib\\/firebase\\/admin["']\\s*\\)/,
 ];
 
 async function sourceFiles(directory) {
@@ -18,20 +17,23 @@ async function sourceFiles(directory) {
   for (const entry of entries) {
     const full = path.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await sourceFiles(full));
-    else if (/\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(full);
+    else if (/\\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(full);
   }
   return files;
 }
 
-test("Firebase Admin SDK is isolated to the quarantined legacy adapter", async () => {
+test("Firebase Admin SDK is absent from application source and dependencies", async () => {
   const files = await sourceFiles(root);
   const violations = [];
   for (const file of files) {
-    if (file === allowedLegacyModule) continue;
     const content = await readFile(file, "utf8");
-    if (forbidden.some(pattern => pattern.test(content))) {
-      violations.push(path.relative(process.cwd(), file));
-    }
+    if (forbidden.some(pattern => pattern.test(content))) violations.push(path.relative(process.cwd(), file));
   }
-  assert.deepEqual(violations, [], "Remove all Firebase Admin SDK imports and legacy adapter imports from application routes and pages.");
+  const packageJson = JSON.parse(await readFile("package.json", "utf8"));
+  const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
+  assert.equal(packageJson.dependencies?.["firebase-admin"], undefined, "firebase-admin must not be a direct runtime dependency");
+  assert.equal(lock.packages?.[""].dependencies?.["firebase-admin"], undefined, "lockfile root must not depend on firebase-admin");
+  assert.equal(lock.packages?.["node_modules/firebase-admin"], undefined, "lockfile must not install firebase-admin");
+  await assert.rejects(access(path.join(root, "lib/firebase/admin.ts")), "legacy Admin SDK adapter must be deleted");
+  assert.deepEqual(violations, [], "No application source may import Firebase Admin SDK");
 });
