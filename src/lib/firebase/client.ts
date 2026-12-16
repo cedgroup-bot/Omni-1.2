@@ -3,8 +3,8 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const config = {
-  // Firebase web config is public client configuration. Keep safe defaults here
-  // so the browser bundle still initializes if Cloudflare build vars are absent.
+  // Firebase web config is public client configuration. Never fall back to a
+  // different Firebase project when deployment variables are missing.
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "omni-1-2.firebaseapp.com",
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "omni-1-2",
