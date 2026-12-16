@@ -7,6 +7,7 @@ import { getVerifiedUser } from "@/lib/firebase/session";
 const schema = z.object({
   provider: z.enum(["openai", "anthropic", "google"]).default("openai"),
   model: z.string().min(1).max(120),
+  conversationId: z.string().regex(/^[A-Za-z0-9_-]{10,40}$/),
   messages: z.array(z.object({
     role: z.enum(["system", "user", "assistant"]),
     content: z.string().min(1).max(20000),
@@ -47,7 +48,12 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const { provider, model, messages } = parsed.data;
+  const { provider, model, messages, conversationId } = parsed.data;
+  const conversationRef = adminDb().collection("aiConversations").doc(conversationId);
+  const conversation = await conversationRef.get();
+  if (!conversation.exists || conversation.get("ownerUid") !== user.uid) {
+    return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+  }
   const inputCharacters = messages.reduce((total, message) => total + message.content.length, 0);
   let endpoint = "";
   let apiKey = "";
@@ -119,5 +125,40 @@ export async function POST(request: Request) {
   }
 
   if (!upstream.ok) return NextResponse.json({ error: "The model provider request failed.", providerStatus: upstream.status }, { status: 502 });
-  return NextResponse.json({ provider, model, result: payload });
+
+  let answer = "";
+  const data = payload as {
+    choices?: Array<{ message?: { content?: string } }>;
+    content?: Array<{ text?: string }>;
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  if (provider === "openai") answer = data.choices?.[0]?.message?.content || "";
+  else if (provider === "anthropic") answer = data.content?.map(part => part.text || "").join("\\n") || "";
+  else answer = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("\\n") || "";
+  if (!answer) return NextResponse.json({ error: "The provider returned no readable answer." }, { status: 502 });
+
+  const userMessage = [...messages].reverse().find(message => message.role === "user");
+  if (!userMessage) return NextResponse.json({ error: "A user message is required." }, { status: 400 });
+  const messageCollection = conversationRef.collection("messages");
+  try {
+    await adminDb().runTransaction(async transaction => {
+      const current = await transaction.get(conversationRef);
+      if (!current.exists || current.get("ownerUid") !== user.uid) throw new Error("Conversation not found.");
+      const count = await transaction.get(messageCollection.limit(100));
+      if (count.size >= 100) throw new Error("Conversation message limit reached.");
+      const userRef = messageCollection.doc();
+      const assistantRef = messageCollection.doc();
+      transaction.create(userRef, { role: "user", content: userMessage.content, createdAt: FieldValue.serverTimestamp() });
+      transaction.create(assistantRef, { role: "assistant", content: answer, createdAt: FieldValue.serverTimestamp() });
+      transaction.update(conversationRef, {
+        title: current.get("title") === "New conversation" ? userMessage.content.slice(0, 72) : current.get("title"),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    return NextResponse.json({ error: message === "Conversation message limit reached." ? message : "Could not securely save this conversation." }, { status: 503 });
+  }
+
+  return NextResponse.json({ provider, model, conversationId, result: payload });
 }
