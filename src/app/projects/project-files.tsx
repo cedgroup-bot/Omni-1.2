@@ -1,6 +1,7 @@
 "use client";
 
-export function ProjectFiles() {
+export function ProjectFiles({ projectId }: { projectId: string }) {
+  void projectId;
   return (
     <div className="mt-5 border-t border-white/10 pt-4">
       <h3 className="text-sm font-medium">Project files</h3>
