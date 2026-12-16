@@ -45,6 +45,13 @@ jobs:
         run: |
           npm audit --json > /tmp/cloudflare-build-audit.json || true
           node -e 'const a=require("/tmp/cloudflare-build-audit.json"); console.log("Cloudflare build-toolchain vulnerability summary:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name + ": " + item.severity + " | fix: " + JSON.stringify(item.fixAvailable));'
+      - name: Verify Firebase Admin secrets exist on the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler secret list --config wrangler.jsonc > /tmp/omni-worker-secrets.json
+          node scripts/verify-cloudflare-auth-secrets.mjs /tmp/omni-worker-secrets.json
       - name: Build application for Cloudflare Workers
         env:
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyBOJ5aSo_5V9ONLUfLDjV2WmMbRs34OQt0' }}
