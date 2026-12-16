@@ -71,15 +71,12 @@ export async function POST(request: Request) {
   } else if (provider === "anthropic") {
     apiKey = process.env.ANTHROPIC_API_KEY || "";
     endpoint = "https://api.anthropic.com/v1/messages";
-    const system = messages.filter(m => m.role === "system").map(m => m.content).join("\n");
-    body = { model, max_tokens: 2048, system, messages: messages.filter(m => m.role !== "system") };
+    body = { model, max_tokens: 2048, messages };
   } else {
     apiKey = process.env.GOOGLE_AI_API_KEY || "";
     endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const systemInstruction = messages.filter(m => m.role === "system").map(m => m.content).join("\n");
     body = {
-      ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
-      contents: messages.filter(m => m.role !== "system").map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+      contents: messages.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
     };
   }
 
