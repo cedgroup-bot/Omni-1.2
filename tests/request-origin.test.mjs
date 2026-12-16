@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { hasTrustedRequestOrigin } from "../src/lib/security/request-origin.mjs";
+
+const url = "https://omni.example/api/auth/session";
+
+test("allows a same-origin browser request", () => {
+  const request = new Request(url, { headers: { origin: "https://omni.example", "sec-fetch-site": "same-origin" } });
+  assert.equal(hasTrustedRequestOrigin(request), true);
+});
+
+test("rejects a cross-origin request", () => {
+  const request = new Request(url, { headers: { origin: "https://attacker.example" } });
+  assert.equal(hasTrustedRequestOrigin(request), false);
+});
+
+test("rejects missing and opaque origins", () => {
+  assert.equal(hasTrustedRequestOrigin(new Request(url)), false);
+  const opaque = new Request(url, { headers: { origin: "null" } });
+  assert.equal(hasTrustedRequestOrigin(opaque), false);
+});
+
+test("rejects malformed origins", () => {
+  const request = new Request(url, { headers: { origin: "not-an-origin" } });
+  assert.equal(hasTrustedRequestOrigin(request), false);
+});
+
+test("rejects cross-site fetch metadata even with a forged matching Origin", () => {
+  const request = new Request(url, { headers: { origin: "https://omni.example", "sec-fetch-site": "cross-site" } });
+  assert.equal(hasTrustedRequestOrigin(request), false);
+});
