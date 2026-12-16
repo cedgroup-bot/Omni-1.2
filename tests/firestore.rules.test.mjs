@@ -170,3 +170,36 @@ test("project records cannot be accessed directly by browser clients", async () 
   await assertFails(updateDoc(doc(alice, "projects/private-project-123"), { name: "Changed" }));
   await assertFails(deleteDoc(doc(alice, "projects/private-project-123")));
 });
+
+test("projects support owner-only REST-compatible CRUD rules", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const anonymous = env.unauthenticatedContext().firestore();
+  const aliceProject = doc(alice, "projects/alice-project-123456");
+  const bobProject = doc(bob, "projects/bob-project-123456");
+  const project = {
+    ownerUid: "alice",
+    name: "Alice private project",
+    description: "Only Alice can access this.",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  await assertSucceeds(setDoc(aliceProject, project));
+  await assertSucceeds(getDoc(aliceProject));
+  await assertFails(getDoc(doc(bob, "projects/alice-project-123456")));
+  await assertFails(getDoc(doc(anonymous, "projects/alice-project-123456")));
+  await assertFails(setDoc(bobProject, { ...project, ownerUid: "alice" }));
+  await assertFails(updateDoc(aliceProject, { ownerUid: "bob" }));
+  await assertSucceeds(updateDoc(aliceProject, {
+    name: "Alice renamed project",
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(doc(bob, "projects/alice-project-123456"), { name: "stolen" }));
+  await assertSucceeds(deleteDoc(aliceProject));
+  await assertFails(deleteDoc(doc(bob, "projects/alice-project-123456")));
+  await assertFails(setDoc(doc(alice, "projects/invalid-project-123456"), {
+    ...project,
+    ownerUid: "bob",
+  }));
+});

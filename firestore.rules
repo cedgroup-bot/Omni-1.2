@@ -4,8 +4,6 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
 
-    // Every account is its own security boundary. No client token or broad
-    // admin claim grants access to another user's private workspace.
     match /profiles/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
@@ -24,20 +22,34 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Projects are managed only through authenticated owner-checking API routes.
-    // Browser clients cannot bypass server-side ownership checks.
+    // Firestore evaluates these owner conditions against the verified Firebase
+    // ID token attached to the REST request. A forged ownerUid cannot pass.
     match /projects/{projectId} {
-      allow read, write: if false;
+      allow get, list: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'description', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500;
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
-    // Conversation documents and message history are server-managed. The
-    // Admin SDK routes verify ownerUid on every request; browser clients
-    // cannot bypass those checks by writing directly to Firestore.
+    // Conversations remain server-managed until their REST migration is complete.
     match /aiConversations/{conversationId} {
       allow read, write: if false;
-      match /messages/{messageId} {
-        allow read, write: if false;
-      }
+      match /messages/{messageId} { allow read, write: if false; }
     }
 
     match /usageEvents/{eventId} {
