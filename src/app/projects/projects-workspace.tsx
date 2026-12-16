@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { ProjectFiles } from "./project-files";
-import { deleteObject, getStorage, listAll, ref } from "firebase/storage";
-import { firebaseAuth, getFirebaseApp } from "@/lib/firebase/client";
 
 type Project = { id: string; name: string; description: string; createdAt?: number; updatedAt?: number };
 
@@ -55,14 +53,7 @@ export function ProjectsWorkspace() {
     if (!window.confirm("Delete this project? This cannot be undone.")) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const user=firebaseAuth().currentUser;
-      const bucket=process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-      if(!user) throw new Error("Your sign-in session expired. Sign in again.");
-      if(bucket) {
-        const folder=ref(getStorage(getFirebaseApp(),"gs://"+bucket),"users/"+user.uid+"/projects/"+id);
-        const existing=await listAll(folder);
-        await Promise.all(existing.items.map(item=>deleteObject(item)));
-      }
+      // Project file storage is deliberately disabled in the zero-billing baseline.
       const response=await fetch("/api/projects/"+encodeURIComponent(id),{method:"DELETE"});
       const data=await response.json() as {error?:string};
       if (!response.ok) throw new Error(data.error || "Could not delete project.");
@@ -86,7 +77,7 @@ export function ProjectsWorkspace() {
       <label className="block text-sm text-slate-300">Description<textarea maxLength={500} rows={4} value={description} onChange={e=>setDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-white" placeholder="What are you working on?"/></label>
       <div className="flex gap-3"><button disabled={busy||!name.trim()} className="rounded-xl bg-violet-300 px-4 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50">{busy?"Saving…":editing?"Save changes":"Create project"}</button>{editing&&<button type="button" onClick={reset} className="text-sm text-slate-400">Cancel</button>}</div>
       {error&&<p role="alert" className="text-sm text-rose-300">{error}</p>}{notice&&<p role="status" className="text-sm text-emerald-300">{notice}</p>}
-      <p className="text-xs leading-5 text-slate-500">Projects and their files are private to your account. Deleting a project also deletes its uploaded files.</p>
+      <p className="text-xs leading-5 text-slate-500">Projects and descriptions are private to your account. File storage is disabled in the zero-billing configuration.</p>
     </form>
   </div>;
 }
