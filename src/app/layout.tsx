@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Omni 1.2 — Your AI workspace",
-  description: "A unified workspace for people, administration, and multiple AI models.",
+  title: "Omni 1.2 — Your private AI workspace",
+  description: "A multi-user AI workspace with individual accounts and private user data.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
