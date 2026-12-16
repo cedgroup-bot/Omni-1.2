@@ -23,7 +23,7 @@ Omni is a multi-user AI workspace. Each person signs up for an individual accoun
 3. Register a Firebase Web App in the Omni Firebase project.
 4. Enable Email/Password in Firebase Authentication and enable Cloud Firestore.
 5. Copy `.env.example` to `.env.local` and fill in the Firebase Web app configuration.
-6. Create a service account for server-side Firebase Admin access and set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` as server-only secrets.
+6. Configure the Firebase Web App variables for project `omni-1-2`. This deployment uses keyless Firebase ID-token verification; no Firebase service-account key or Firebase Admin SDK is required.
 7. Deploy Firestore rules with `firebase deploy --only firestore:rules`.
 8. Run `npm install`, then `npm run dev`.
 
@@ -37,8 +37,13 @@ Firebase Authentication email/password and Firestore have no-cost Spark-plan all
 
 The browser Firebase configuration is public client configuration. Server-side session creation also requires a Firebase Admin service account on the Cloudflare Worker:
 
-- `FIREBASE_CLIENT_EMAIL` — service-account client email
-- `FIREBASE_PRIVATE_KEY` — service-account private key, stored as an encrypted Worker secret
+- `NEXT_PUBLIC_FIREBASE_API_KEY` — Firebase Web App API key
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` — `omni-1-2.firebaseapp.com`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID` — `omni-1-2`
+- `NEXT_PUBLIC_FIREBASE_APP_ID` — Web App ID beginning `1:311213153427:`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` — `311213153427`
+
+These are Firebase Web App configuration values, not service-account credentials. Never add `FIREBASE_CLIENT_EMAIL` or `FIREBASE_PRIVATE_KEY` for this keyless architecture.
 - `FIREBASE_PROJECT_ID` — optional when `NEXT_PUBLIC_FIREBASE_PROJECT_ID` is already configured
 
 Configure the Admin credentials as Cloudflare Worker secrets for `omni-1-2`; never commit them to the repository or expose them in browser variables. The production deployment workflow checks that the required secret names exist before deployment and then smoke-tests `/`, `/login`, `/register`, and `/api/health`.
