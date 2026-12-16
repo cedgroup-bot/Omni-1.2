@@ -30,7 +30,7 @@ jobs:
         run: npm run cloudflare:build
       - name: Validate Worker deployment bundle without deploying
         run: npx wrangler deploy --dry-run
-      - name: Start local Worker preview and smoke-test homepage
+      - name: Start local Worker preview and smoke-test public and auth pages
         shell: bash
         run: |
           set -euo pipefail
@@ -50,3 +50,16 @@ jobs:
             exit 1
           fi
           grep -q "One Omni workspace" /tmp/omni-home.html
+
+          for route in login register forgot-password; do
+            status=$(curl --silent --output "/tmp/omni-$route.html" --write-out "%{http_code}" "http://127.0.0.1:8787/$route")
+            if [ "$status" != "200" ]; then
+              echo "Expected /$route to return HTTP 200, got $status"
+              cat /tmp/omni-worker-preview.log
+              exit 1
+            fi
+          done
+
+          grep -q "Welcome back" /tmp/omni-login.html
+          grep -q "Create your account" /tmp/omni-register.html
+          grep -q "Reset your password" /tmp/omni-forgot-password.html
