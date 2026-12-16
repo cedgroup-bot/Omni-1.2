@@ -16,12 +16,6 @@ export function ProjectsWorkspace() {
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
 
-  async function load() {
-    const response = await fetch("/api/projects",{cache:"no-store"});
-    const data = await response.json() as {projects?:Project[];error?:string};
-    if (!response.ok) throw new Error(data.error || "Could not load projects.");
-    setProjects(data.projects || []);
-  }
   useEffect(()=>{
     let active=true;
     fetch("/api/projects",{cache:"no-store"})
