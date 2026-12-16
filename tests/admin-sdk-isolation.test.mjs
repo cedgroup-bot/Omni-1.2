@@ -6,10 +6,10 @@ import path from "node:path";
 const root = path.resolve("src");
 const allowedLegacyModule = path.join(root, "lib/firebase/admin.ts");
 const forbidden = [
-  /from\\s+["']firebase-admin(?:\\/[^"']*)?["']/,
-  /import\\s*\\(\\s*["']firebase-admin(?:\\/[^"']*)?["']\\s*\\)/,
-  /from\\s+["']@\\/lib\\/firebase\\/admin["']/,
-  /import\\s*\\(\\s*["']@\\/lib\\/firebase\\/admin["']\\s*\\)/,
+  /from\s+["']firebase-admin(?:\/[^"']*)?["']/,
+  /import\s*\(\s*["']firebase-admin(?:\/[^"']*)?["']\s*\)/,
+  /from\s+["']@\/lib\/firebase\/admin["']/,
+  /import\s*\(\s*["']@\/lib\/firebase\/admin["']\s*\)/,
 ];
 
 async function sourceFiles(directory) {
@@ -18,7 +18,7 @@ async function sourceFiles(directory) {
   for (const entry of entries) {
     const full = path.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await sourceFiles(full));
-    else if (/\\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(full);
+    else if (/\.(?:[cm]?[jt]sx?)$/.test(entry.name)) files.push(full);
   }
   return files;
 }
