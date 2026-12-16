@@ -189,9 +189,13 @@ export async function getOwnedConversation(idToken: string, uid: string, id: str
 }
 
 export async function listOwnedConversationMessages(idToken: string, id: string) {
-  const result = await requestFirestore<QueryDocumentResponse[]>(idToken, `aiConversations/${encodeURIComponent(id)}:runQuery`, {
+  // Firestore's REST runQuery method is a database-level endpoint. The
+  // conversation document is supplied as the query parent, not appended to
+  // the endpoint path.
+  const result = await requestFirestore<QueryDocumentResponse[]>(idToken, ":runQuery", {
     method: "POST",
     body: JSON.stringify({
+      parent: `projects/${PROJECT_ID}/databases/(default)/documents/aiConversations/${encodeURIComponent(id)}`,
       structuredQuery: {
         from: [{ collectionId: "messages" }],
         orderBy: [{ field: { fieldPath: "createdAt" }, direction: "ASCENDING" }],
