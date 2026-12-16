@@ -1,6 +1,8 @@
 name: Omni Cloudflare Production Deploy
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirm_production:
@@ -17,7 +19,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ inputs.confirm_production == 'deploy' }}
+    if: ${{ github.event_name == 'push' || inputs.confirm_production == 'deploy' }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -46,7 +48,7 @@ jobs:
         run: npx wrangler deploy --config wrangler.jsonc
 
   reject-unconfirmed:
-    if: ${{ inputs.confirm_production != 'deploy' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production != 'deploy' }}
     runs-on: ubuntu-latest
     steps:
       - name: Require explicit production confirmation
