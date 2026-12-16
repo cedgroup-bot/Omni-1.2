@@ -6,9 +6,9 @@ import path from "node:path";
 const root = path.resolve("src");
 const forbidden = [
   /from\s+["']firebase-admin(?:\/[^"']*)?["']/,
-  /import\s*\\(\s*["']firebase-admin(?:\/[^"']*)?["']\s*\\)/,
+  /import\s*\(\s*["']firebase-admin(?:\/[^"']*)?["']\s*\)/,
   /from\s+["']@\/lib\/firebase\/admin["']/,
-  /import\s*\\(\s*["']@\/lib\/firebase\/admin["']\s*\\)/,
+  /import\s*\(\s*["']@\/lib\/firebase\/admin["']\s*\)/,
 ];
 
 async function sourceFiles(directory) {
