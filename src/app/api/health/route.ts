@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminAuth } from "@/lib/firebase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,16 @@ export async function GET() {
     process.env.FIREBASE_CLIENT_EMAIL &&
     process.env.FIREBASE_PRIVATE_KEY,
   );
-  const ok = firebaseClientConfigured && firebaseAdminCredentialsPresent;
+
+  let firebaseAdminInitialized = false;
+  try {
+    adminAuth();
+    firebaseAdminInitialized = true;
+  } catch {
+    // Do not expose credential parsing or runtime errors through a public endpoint.
+  }
+
+  const ok = firebaseClientConfigured && firebaseAdminCredentialsPresent && firebaseAdminInitialized;
 
   return NextResponse.json(
     {
@@ -23,6 +33,7 @@ export async function GET() {
       checks: {
         firebaseClientConfigured,
         firebaseAdminCredentialsPresent,
+        firebaseAdminInitialized,
       },
     },
     {
