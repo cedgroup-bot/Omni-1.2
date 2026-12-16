@@ -28,8 +28,11 @@ test("cryptographically verifies a real RS256-signed Firebase ID token", async (
 });
 test("rejects a token whose signature was modified", async () => {
   const token = makeToken();
-  const changed = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
-  await assert.rejects(verifyFirebaseIdToken(changed, options), /signature is invalid/);
+  const parts = token.split(".");
+  const signature = Buffer.from(parts[2], "base64url");
+  signature[0] ^= 0xff;
+  parts[2] = signature.toString("base64url");
+  await assert.rejects(verifyFirebaseIdToken(parts.join("."), options), /signature is invalid/);
 });
 test("rejects a token issued for a different Firebase project", async () => {
   await assert.rejects(verifyFirebaseIdToken(makeToken({ aud: "another-project" }), options), /another project/);
