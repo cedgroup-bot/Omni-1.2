@@ -1,0 +1,23 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Every object is isolated under the authenticated Firebase UID.
+    // Only conservative document, image, and text formats are accepted.
+    match /users/{userId}/projects/{projectId}/{fileId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function allowedType() {
+        return request.resource.contentType.matches(
+          'application/pdf|image/jpeg|image/png|image/webp|text/plain|text/markdown|application/vnd.openxmlformats-officedocument.wordprocessingml.document|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+      }
+      allow read: if isOwner();
+      allow create, update: if isOwner()
+        && request.resource.size > 0
+        && request.resource.size <= 20 * 1024 * 1024
+        && allowedType();
+      allow delete: if isOwner();
+    }
+  }
+}
