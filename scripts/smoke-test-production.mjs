@@ -25,4 +25,4 @@ if (!healthResponse.ok || health?.ok !== true) {
   console.error("Production Firebase readiness check failed:", JSON.stringify(health));
   throw new Error("Firebase client/Admin runtime configuration is incomplete. Ensure FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY are configured as Worker secrets, and FIREBASE_PROJECT_ID is set (or NEXT_PUBLIC_FIREBASE_PROJECT_ID is configured).");
 }
-console.log("PASS /api/health: Firebase client and Admin credential variables are present.");
+console.log("PASS /api/health: Firebase client is configured and Firebase Admin initialized.");
