@@ -3,7 +3,17 @@ const baseUrl = (process.env.PRODUCTION_URL || "https://omni-1-2.cedrickdavebaus
 async function checkPage(path) {
   const response = await fetch(new URL(path, baseUrl), { redirect: "manual" });
   if (!response.ok) {
-    throw new Error(`${path} returned HTTP ${response.status}`);
+    const body = (await response.text()).slice(0, 3000).replace(/(private_key|client_email|authorization|cookie|token)\\s*[:=]\\s*["']?[^,"'\\s}]+/gi, "$1=[REDACTED]");
+    console.error(JSON.stringify({
+      path,
+      status: response.status,
+      statusText: response.statusText,
+      contentType: response.headers.get("content-type"),
+      cfRay: response.headers.get("cf-ray"),
+      server: response.headers.get("server"),
+      body,
+    }, null, 2));
+    throw new Error(`${path} returned HTTP ${response.status}; diagnostic response printed above`);
   }
   const type = response.headers.get("content-type") || "";
   if (!type.includes("text/html")) {
