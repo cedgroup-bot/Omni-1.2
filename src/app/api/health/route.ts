@@ -20,8 +20,13 @@ export async function GET() {
   try {
     adminAuth();
     firebaseAdminInitialized = true;
-  } catch {
-    // Do not expose credential parsing or runtime errors through a public endpoint.
+  } catch (error) {
+    // Keep detailed diagnostics server-side; never return credential/error messages publicly.
+    const diagnostic = error && typeof error === "object" ? error as { name?: unknown; code?: unknown } : {};
+    console.error("[health] Firebase Admin initialization failed", {
+      name: typeof diagnostic.name === "string" ? diagnostic.name : "UnknownError",
+      code: typeof diagnostic.code === "string" ? diagnostic.code : undefined,
+    });
   }
 
   const ok = firebaseClientConfigured && firebaseAdminCredentialsPresent && firebaseAdminInitialized;
