@@ -41,7 +41,7 @@ The browser Firebase configuration is public client configuration. Server-side s
 - `FIREBASE_PRIVATE_KEY` — service-account private key, stored as an encrypted Worker secret
 - `FIREBASE_PROJECT_ID` — optional when `NEXT_PUBLIC_FIREBASE_PROJECT_ID` is already configured
 
-Configure the Admin credentials as Cloudflare Worker secrets for `omni-1-2`; never commit them to the repository or expose them in browser variables. The production deployment workflow checks that the required secret names exist before deployment and then smoke-tests `/`, `/login`, `/register`, and `/api/health`.
+Configure `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` as GitHub Actions secrets, and `FIREBASE_PROJECT_ID=omni-1-2` as a repository variable. The production workflow provisions these values as encrypted Cloudflare Worker secrets during deployment. Set the Firebase Web App's public values as repository variables: `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_APP_ID`, and `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`; `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` defaults to `omni-1-2.firebaseapp.com` and `NEXT_PUBLIC_FIREBASE_PROJECT_ID` defaults to `omni-1-2`. Never commit the Admin key or expose it in browser variables. The production deployment workflow checks that the required secret names exist before deployment and then smoke-tests `/`, `/login`, `/register`, and `/api/health`.
 
 The health endpoint verifies that the client configuration is present and that the Firebase Admin SDK can initialize. It never returns credential values or underlying initialization errors.
 
