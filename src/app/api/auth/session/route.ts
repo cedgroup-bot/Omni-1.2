@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSessionCookie, sessionCookieName, sessionDuration } from "@/lib/firebase/session";
+import { createSessionCookie, sessionCookieName } from "@/lib/firebase/session";
 import { hasJsonContentType, hasTrustedRequestOrigin } from "@/lib/security/request-origin.mjs";
 
 export async function POST(request: Request) {
@@ -17,36 +17,27 @@ export async function POST(request: Request) {
     }
     const session = await createSessionCookie(body.idToken);
     const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
-    response.cookies.set(sessionCookieName, session, {
+    response.cookies.set(sessionCookieName, session.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: Math.floor(sessionDuration / 1000),
+      maxAge: session.expiresInSeconds,
     });
     return response;
   } catch (error) {
-    // Log only a safe error classification. Never log ID tokens, cookies,
-    // service-account fields, request bodies, or raw exception messages.
-    const diagnostic = error && typeof error === "object"
-      ? error as { name?: unknown; code?: unknown; message?: unknown }
-      : {};
-    const message = typeof diagnostic.message === "string" ? diagnostic.message : "";
-    const reason = /credentials are not configured/i.test(message)
-      ? "FIREBASE_ADMIN_SECRETS_MISSING"
+    const message = error instanceof Error ? error.message : "";
+    const reason = /signing certificate|temporarily unavailable/i.test(message)
+      ? "FIREBASE_SIGNING_KEYS_UNAVAILABLE"
       : /email verification/i.test(message)
         ? "FIREBASE_EMAIL_NOT_VERIFIED"
         : /recent sign-in/i.test(message)
           ? "FIREBASE_RECENT_SIGN_IN_REQUIRED"
-          : "FIREBASE_SESSION_CREATION_FAILED";
-    console.error("[auth/session] Session creation failed", {
-      reason,
-      name: typeof diagnostic.name === "string" ? diagnostic.name : "UnknownError",
-      code: typeof diagnostic.code === "string" ? diagnostic.code : undefined,
-    });
-    const status = reason === "FIREBASE_ADMIN_SECRETS_MISSING" ? 503 : 401;
+          : "FIREBASE_ID_TOKEN_REJECTED";
+    console.error("[auth/session] ID-token verification failed", { reason });
+    const status = reason === "FIREBASE_SIGNING_KEYS_UNAVAILABLE" ? 503 : 401;
     return NextResponse.json(
-      { error: status === 503 ? "Authentication service is not configured." : "Could not establish a secure session." },
+      { error: status === 503 ? "Authentication verification is temporarily unavailable." : "Could not establish a secure session." },
       { status, headers: { "Cache-Control": "no-store" } },
     );
   }

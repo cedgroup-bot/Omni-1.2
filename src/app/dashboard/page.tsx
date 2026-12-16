@@ -2,14 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Activity, ArrowUpRight, Bot, FolderKanban, LockKeyhole, Settings2, UserRound } from "lucide-react";
 import { getVerifiedUser } from "@/lib/firebase/session";
-import { adminDb } from "@/lib/firebase/admin";
 import { SignOutButton } from "@/components/signout-button";
 
 export default async function DashboardPage() {
   const user = await getVerifiedUser();
   if (!user) redirect("/login");
-  const profile = await adminDb().collection("profiles").doc(user.uid).get();
-  const displayName = profile.data()?.displayName || user.name || user.email?.split("@")[0] || "there";
+  const displayName = user.name || user.email?.split("@")[0] || "there";
   const email = user.email || "Signed-in user";
 
   return <main className="min-h-screen px-5 py-7 sm:px-8"><div className="mx-auto max-w-7xl">
