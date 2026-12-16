@@ -31,27 +31,44 @@ if (!worker?.tag) {
 }
 
 const path = `/accounts/${accountId}/builds/workers/${worker.tag}`;
+const expected = {
+  root_directory: "/",
+  build_command: "npm run cloudflare:build",
+};
+const productionDeploy = "npx @opennextjs/cloudflare deploy";
+const previewDeploy = "npx wrangler preview";
+
 const result = await cf(path, {
   method: "PATCH",
   body: JSON.stringify({
     production_settings: {
-      root_directory: "/",
-      build_command: "npm run cloudflare:build",
-      deploy_command: "npx wrangler deploy --config wrangler.jsonc",
+      ...expected,
+      deploy_command: productionDeploy,
+    },
+    previews_base_config: {
+      ...expected,
+      deploy_command: previewDeploy,
     },
   }),
 });
 
-const settings = result.production_settings || {};
-if (
-  settings.build_command !== "npm run cloudflare:build" ||
-  settings.deploy_command !== "npx wrangler deploy --config wrangler.jsonc" ||
-  settings.root_directory !== "/"
-) {
-  throw new Error("Cloudflare accepted the update but returned unexpected production build settings.");
+const production = result.production_settings || {};
+const preview = result.previews_base_config || {};
+const matches = (settings, deploy) =>
+  settings.root_directory === expected.root_directory &&
+  settings.build_command === expected.build_command &&
+  settings.deploy_command === deploy;
+
+if (!matches(production, productionDeploy)) {
+  throw new Error("Cloudflare returned unexpected production Workers Builds settings.");
+}
+if (!matches(preview, previewDeploy)) {
+  throw new Error("Cloudflare returned unexpected Preview Workers Builds settings.");
 }
 
-console.log(`Updated Workers Builds production commands for ${workerName}.`);
-console.log(`Build: ${settings.build_command}`);
-console.log(`Deploy: ${settings.deploy_command}`);
-console.log(`Root: ${settings.root_directory}`);
+console.log(`Updated Workers Builds production and Preview commands for ${workerName}.`);
+console.log(`Production build: ${production.build_command}`);
+console.log(`Production deploy: ${production.deploy_command}`);
+console.log(`Preview build: ${preview.build_command}`);
+console.log(`Preview deploy: ${preview.deploy_command}`);
+console.log(`Root: ${production.root_directory}`);
