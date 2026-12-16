@@ -52,6 +52,37 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.jsonc
+      - name: Verify live Cloudflare production pages
+        env:
+          PRODUCTION_URL: https://omni-1-2.cedrickdavebausinbajar2.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const routes = [
+            { path: "/", expected: "OMNI 1.2" },
+            { path: "/register", expected: "Create your account" },
+            { path: "/login", expected: "Sign in" },
+          ];
+          for (const route of routes) {
+            const url = new URL(route.path, process.env.PRODUCTION_URL);
+            let response;
+            let lastError;
+            for (let attempt = 1; attempt <= 12; attempt++) {
+              try {
+                response = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(15000) });
+                if (response.ok) break;
+                lastError = new Error(`HTTP ${response.status}`);
+              } catch (error) {
+                lastError = error;
+              }
+              if (attempt < 12) await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+            if (!response?.ok) throw new Error(`${url} failed after retries: ${lastError}`);
+            const html = await response.text();
+            if (!html.includes(route.expected)) throw new Error(`${url} returned HTTP ${response.status} but expected page text was missing`);
+            if (html.includes("Firebase web configuration is incomplete")) throw new Error(`${url} still reports incomplete Firebase web configuration`);
+            console.log(`PASS ${route.path}: HTTP ${response.status}, expected page content found`);
+          }
+          NODE
 
   reject-unconfirmed:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production != 'deploy' }}
