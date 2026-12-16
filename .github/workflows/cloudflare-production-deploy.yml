@@ -60,7 +60,7 @@ jobs:
           const routes = [
             { path: "/", expected: "OMNI 1.2" },
             { path: "/register", expected: "Create your account" },
-            { path: "/login", expected: "Sign in" },
+            { path: "/login", expected: "Welcome back" },
           ];
           for (const route of routes) {
             const url = new URL(route.path, process.env.PRODUCTION_URL);
