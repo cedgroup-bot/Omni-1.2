@@ -78,9 +78,24 @@ async function importCertificate(pem) {
 async function getSigningCertificates(fetchImpl = fetch) {
   const now = Date.now();
   if (cachedCertificates && now < certificatesExpireAt) return cachedCertificates;
-  const response = await fetchImpl(CERT_URL, { headers: { Accept: "application/json" } });
+  let response;
+  try {
+    response = await fetchImpl(CERT_URL, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch {
+    // A network outage or timeout is an infrastructure failure, not a bad
+    // credential. The session route maps this stable message to HTTP 503.
+    throw new Error("Firebase signing certificates are temporarily unavailable.");
+  }
   if (!response.ok) throw new Error("Firebase signing certificates are temporarily unavailable.");
-  const certificates = await response.json();
+  let certificates;
+  try {
+    certificates = await response.json();
+  } catch {
+    throw new Error("Firebase signing certificate response is invalid.");
+  }
   if (!certificates || typeof certificates !== "object" || Array.isArray(certificates)) {
     throw new Error("Firebase signing certificate response is invalid.");
   }
