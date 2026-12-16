@@ -61,7 +61,7 @@ test("profiles are private and only the owner can create or update their profile
   await assertFails(deleteDoc(profile));
 });
 
-test("usage events require the exact validated schema and belong to the caller", async () => {
+test("usage event collection is fully disabled until trusted server accounting exists", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   const bob = env.authenticatedContext("bob").firestore();
   const validEvent = {
@@ -73,41 +73,10 @@ test("usage events require the exact validated schema and belong to the caller",
     createdAt: serverTimestamp(),
   };
 
-  await assertSucceeds(setDoc(doc(alice, "usageEvents/event-1"), validEvent));
-  await assertFails(setDoc(doc(bob, "usageEvents/forged"), {
-    ...validEvent,
-    userId: "alice",
-  }));
-  await assertFails(setDoc(doc(alice, "usageEvents/missing-status"), {
-    userId: "alice",
-    provider: "openai",
-    model: "gpt-test",
-    inputCharacters: 42,
-    createdAt: serverTimestamp(),
-  }));
-  await assertFails(setDoc(doc(alice, "usageEvents/bad-status"), {
-    ...validEvent,
-    statusCode: "200",
-  }));
-  await assertFails(setDoc(doc(alice, "usageEvents/bad-provider"), {
-    ...validEvent,
-    provider: "unknown",
-  }));
-  await assertFails(setDoc(doc(alice, "usageEvents/extra-field"), {
-    ...validEvent,
-    prompt: "must never be stored",
-  }));
-  await assertFails(updateDoc(doc(alice, "usageEvents/event-1"), {
-    statusCode: 500,
-  }));
-  await assertFails(deleteDoc(doc(alice, "usageEvents/event-1")));
-
-  const ownEvents = await assertSucceeds(getDocs(query(
-    collection(alice, "usageEvents"),
-    where("userId", "==", "alice"),
-  )));
-  assert.equal(ownEvents.size, 1);
-  await assertFails(getDocs(collection(bob, "usageEvents")));
+  await assertFails(setDoc(doc(alice, "usageEvents/event-1"), validEvent));
+  await assertFails(getDoc(doc(alice, "usageEvents/event-1")));
+  await assertFails(getDocs(collection(alice, "usageEvents")));
+  await assertFails(setDoc(doc(bob, "usageEvents/forged"), { ...validEvent, userId: "bob" }));
 });
 
 test("unauthenticated users cannot access protected collections", async () => {
