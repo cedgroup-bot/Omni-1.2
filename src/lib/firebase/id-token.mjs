@@ -11,7 +11,15 @@ function decodeBase64Url(value) {
 }
 
 function decodeJsonPart(value) {
-  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+  try {
+    const decoded = JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+    if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) {
+      throw new Error("JWT segment must be a JSON object.");
+    }
+    return decoded;
+  } catch {
+    throw new Error("Invalid Firebase ID token.");
+  }
 }
 
 function readDerElement(bytes, offset) {
