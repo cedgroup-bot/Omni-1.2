@@ -42,7 +42,8 @@ export function ProjectFiles({projectId}:{projectId:string}) {
 
   useEffect(()=>{
     let active=true;
-    listAll(projectFolder())
+    Promise.resolve()
+      .then(()=>listAll(projectFolder()))
       .then(result=>Promise.all(result.items.map(async item=>{
         const metadata=await getMetadata(item);
         return {path:item.fullPath,name:metadata.customMetadata?.originalName || item.name,size:metadata.size,contentType:metadata.contentType || "application/octet-stream"};
