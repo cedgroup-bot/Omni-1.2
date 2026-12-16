@@ -52,6 +52,14 @@ jobs:
           grep -q "OMNI" /tmp/omni-home.html
           for path in /login /register; do
             status=$(curl --silent --output /tmp/omni-page.html --write-out "%{http_code}" "http://127.0.0.1:8787$path")
-            test "$status" = "200" || { echo "Expected $path to return HTTP 200, got $status"; cat /tmp/omni-worker-preview.log; exit 1; }
+            if [ "$status" != "200" ]; then
+              echo "Expected $path to return HTTP 200, got $status"
+              echo "--- Response body ---"
+              cat /tmp/omni-page.html || true
+              echo
+              echo "--- Worker runtime log ---"
+              cat /tmp/omni-worker-preview.log || true
+              exit 1
+            fi
             echo "PASS $path: HTTP $status"
           done
