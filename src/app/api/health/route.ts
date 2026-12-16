@@ -5,22 +5,17 @@ export const dynamic = "force-dynamic";
 // These public Firebase web settings are also the safe client-side defaults in
 // src/lib/firebase/client.ts. They are not credentials and must never be used
 // as a substitute for Firebase Admin service-account secrets.
-const PUBLIC_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBOJ5aSo_5V9ONLUfLDjV2WmMbRs34OQt0",
-  authDomain: "omni-1-4d3c7.firebaseapp.com",
-  projectId: "omni-1-4d3c7",
-  appId: "1:323075292006:web:3dc14f401558652f51a6a7",
-};
+const EXPECTED_FIREBASE_PROJECT_ID = "omni-1-2";
 
 export async function GET() {
   const firebaseClientConfigured = Boolean(
-    (process.env.NEXT_PUBLIC_FIREBASE_API_KEY || PUBLIC_FIREBASE_CONFIG.apiKey) &&
-    (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || PUBLIC_FIREBASE_CONFIG.authDomain) &&
-    (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || PUBLIC_FIREBASE_CONFIG.projectId) &&
-    (process.env.NEXT_PUBLIC_FIREBASE_APP_ID || PUBLIC_FIREBASE_CONFIG.appId),
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
+    (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "omni-1-2.firebaseapp.com") &&
+    (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || EXPECTED_FIREBASE_PROJECT_ID) === EXPECTED_FIREBASE_PROJECT_ID &&
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
   );
   const firebaseAdminCredentialsPresent = Boolean(
-    (process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || PUBLIC_FIREBASE_CONFIG.projectId) &&
+    (process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) === EXPECTED_FIREBASE_PROJECT_ID &&
     process.env.FIREBASE_CLIENT_EMAIL &&
     process.env.FIREBASE_PRIVATE_KEY,
   );
