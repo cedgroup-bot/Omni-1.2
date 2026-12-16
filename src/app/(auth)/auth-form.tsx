@@ -10,7 +10,8 @@ import {
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { firebaseAuth } from "@/lib/firebase/client";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { firebaseAuth, firestore } from "@/lib/firebase/client";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -29,10 +30,17 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       const auth = firebaseAuth();
       if (isRegister) {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await updateProfile(credential.user, { displayName: name.trim() });
+        const displayName = name.trim();
+        await updateProfile(credential.user, { displayName });
+        await setDoc(doc(firestore(), "profiles", credential.user.uid), {
+          displayName,
+          bio: "",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
         await sendEmailVerification(credential.user);
         await signOut(auth);
-        setMessage("Your account was created. Verify your email using the link we sent, then sign in.");
+        setMessage("Your private workspace is ready. Verify your email using the link we sent, then sign in.");
         return;
       }
 
