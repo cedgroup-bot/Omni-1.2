@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-// These public Firebase web settings are also the safe client-side defaults in
-// src/lib/firebase/client.ts. They are not credentials and must never be used
-// as a substitute for Firebase Admin service-account secrets.
+// The client uses the same public build-time values. They are not credentials
+// and must never be used as a substitute for Firebase Admin service-account secrets.
 const EXPECTED_FIREBASE_PROJECT_ID = "omni-1-2";
 
 export async function GET() {
