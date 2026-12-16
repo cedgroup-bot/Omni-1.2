@@ -24,6 +24,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Projects are managed only through authenticated owner-checking API routes.
+    // Browser clients cannot bypass server-side ownership checks.
+    match /projects/{projectId} {
+      allow read, write: if false;
+    }
+
     // Conversation documents and message history are server-managed. The
     // Admin SDK routes verify ownerUid on every request; browser clients
     // cannot bypass those checks by writing directly to Firestore.
