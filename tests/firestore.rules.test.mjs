@@ -157,3 +157,16 @@ test("AI conversations and message history cannot be accessed directly from brow
     createdAt: serverTimestamp(),
   }));
 });
+
+test("project records cannot be accessed directly by browser clients", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const anonymous = env.unauthenticatedContext().firestore();
+  const project = { ownerUid: "alice", name: "Private project", description: "" };
+  await assertFails(setDoc(doc(alice, "projects/private-project-123"), project));
+  await assertFails(getDoc(doc(alice, "projects/private-project-123")));
+  await assertFails(getDoc(doc(bob, "projects/private-project-123")));
+  await assertFails(getDoc(doc(anonymous, "projects/private-project-123")));
+  await assertFails(updateDoc(doc(alice, "projects/private-project-123"), { name: "Changed" }));
+  await assertFails(deleteDoc(doc(alice, "projects/private-project-123")));
+});
