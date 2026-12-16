@@ -51,3 +51,17 @@ test("rejects an invalid subject and future-issued token", async () => {
   await assert.rejects(verifyFirebaseIdToken(makeToken({ sub: "" }), options), /subject/);
   await assert.rejects(verifyFirebaseIdToken(makeToken({ iat: NOW / 1000 + 600 }), options), /issued-at/);
 });
+
+test("classifies signing-certificate network failures as temporary infrastructure errors", async () => {
+  await assert.rejects(
+    verifyFirebaseIdToken(makeToken(), {
+      projectId: PROJECT,
+      nowMs: NOW,
+      fetch: async (_url, init) => {
+        assert.equal(init.signal instanceof AbortSignal, true);
+        throw new Error("network unavailable");
+      },
+    }),
+    /signing certificates are temporarily unavailable/,
+  );
+});
