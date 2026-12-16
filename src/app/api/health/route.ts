@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { adminAuth } from "@/lib/firebase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +17,7 @@ export async function GET() {
 
   let firebaseAdminInitialized = false;
   try {
+    const { adminAuth } = await import("@/lib/firebase/admin");
     adminAuth();
     firebaseAdminInitialized = true;
   } catch (error) {
