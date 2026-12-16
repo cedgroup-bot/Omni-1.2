@@ -2,7 +2,7 @@ name: Firestore Rules Tests
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "fix/**"]
   pull_request:
   workflow_dispatch:
 
@@ -22,7 +22,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
       - name: Set up Java for Firebase Emulators
         uses: actions/setup-java@v5
