@@ -8,7 +8,6 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "admin:set": "node scripts/set-admin.mjs",
     "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\"",
     "test:auth": "firebase emulators:exec --only auth \"node --test tests/firebase-auth-emulator.test.mjs\"",
     "test:emulators": "firebase emulators:exec --only auth,firestore \"node --test tests/firebase-auth-emulator.test.mjs tests/firestore.rules.test.mjs\"",
