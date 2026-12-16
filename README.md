@@ -31,7 +31,7 @@ Never expose the Firebase Admin service-account private key or AI provider keys 
 
 ## Spark plan notes
 
-Firebase Authentication email/password is available on the no-cost Spark plan. Firestore has no-cost quotas, but reads, writes, storage, and bandwidth are limited. Exceeding Spark quotas can stop the affected service until the next quota period; do not enable billing without explicit approval.
+Firebase Authentication email/password and Firestore have no-cost Spark-plan allowances. Important: Cloud Storage for Firebase requires the pay-as-you-go Blaze plan as of February 3, 2026, including access to default buckets. Do not upgrade or attach a billing account without explicit approval. File upload code is present but will not work on Spark; keep it disabled until storage billing is explicitly approved and budget alerts/limits are reviewed.
 
 ## Production Firebase authentication
 
