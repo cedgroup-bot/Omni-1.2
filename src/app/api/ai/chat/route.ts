@@ -3,6 +3,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase/admin";
 import { getVerifiedUser } from "@/lib/firebase/session";
+import { hasJsonContentType, hasTrustedRequestOrigin } from "@/lib/security/request-origin.mjs";
 
 const schema = z.object({
   provider: z.enum(["openai", "anthropic", "google"]).default("openai"),
@@ -35,6 +36,8 @@ async function consumeRateLimit(uid: string) {
 }
 
 export async function POST(request: Request) {
+  if (!hasTrustedRequestOrigin(request)) return NextResponse.json({ error: "Untrusted request origin." }, { status: 403 });
+  if (!hasJsonContentType(request)) return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
   const user = await getVerifiedUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
