@@ -1,24 +1,31 @@
 const baseUrl = (process.env.PRODUCTION_URL || "https://omni-1-2.cedrickdavebausinbajar2.workers.dev").replace(/\/$/, "");
 
 const failures = [];
-const redact = value => String(value)
-  .replace(/(private_key|client_email|authorization|cookie|token)\s*[:=]\s*["']?[^,"'\s}]+/gi, "$1=[REDACTED]")
-  .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
-  .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL REDACTED]");
 
 async function checkPage(path) {
   try {
-    const response = await fetch(new URL(path, baseUrl), { redirect: "manual", signal: AbortSignal.timeout(15000) });
+    const response = await fetch(new URL(path, baseUrl), {
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
     const type = response.headers.get("content-type") || "";
     if (!response.ok || !type.includes("text/html")) {
-      const body = redact((await response.text()).slice(0, 1200));
-      console.error(JSON.stringify({ path, status: response.status, contentType: type, cfRay: response.headers.get("cf-ray"), body }, null, 2));
+      // Do not print response bodies: error pages can contain implementation details.
+      console.error(JSON.stringify({
+        path,
+        status: response.status,
+        contentType: type,
+        cfRay: response.headers.get("cf-ray"),
+      }));
       failures.push(path + ": HTTP " + response.status);
       return;
     }
     console.log(`PASS ${path}: HTTP ${response.status}`);
   } catch (error) {
-    console.error(`FAIL ${path}: ${redact(error instanceof Error ? error.message : error)}`);
+    const name = error && typeof error === "object" && typeof error.name === "string"
+      ? error.name
+      : "RequestError";
+    console.error(`FAIL ${path}: ${name}`);
     failures.push(path + ": request failed");
   }
 }
@@ -42,7 +49,10 @@ async function checkHealth() {
     }
     console.log("PASS /api/health: Firebase client configured and Admin SDK initialized");
   } catch (error) {
-    console.error("FAIL /api/health:", redact(error instanceof Error ? error.message : error));
+    const name = error && typeof error === "object" && typeof error.name === "string"
+      ? error.name
+      : "RequestError";
+    console.error("FAIL /api/health:", name);
     failures.push("/api/health: request failed");
   }
 }
