@@ -13,7 +13,7 @@
     "test:emulators": "firebase emulators:exec --only auth,firestore,storage \"node --test tests/firebase-auth-emulator.test.mjs tests/firestore.rules.test.mjs tests/storage.rules.test.mjs\"",
     "cloudflare:build": "npm install --no-save --package-lock=false --no-audit --no-fund @opennextjs/cloudflare@1.21.0 && npx --yes @opennextjs/cloudflare@1.21.0 build",
     "cloudflare:preview": "npm install --no-save --package-lock=false --no-audit --no-fund @opennextjs/cloudflare@1.21.0 && npx --yes @opennextjs/cloudflare@1.21.0 build && npx --yes @opennextjs/cloudflare@1.21.0 preview",
-    "test:security": "node --test tests/request-origin.test.mjs tests/firebase-session-policy.test.mjs tests/firebase-session-service.test.mjs tests/firebase-id-token.test.mjs tests/firebase-keyless-session.test.mjs tests/health-status.test.mjs tests/signout.test.mjs",
+    "test:security": "node --test tests/request-origin.test.mjs tests/firebase-session-policy.test.mjs tests/firebase-session-service.test.mjs tests/firebase-id-token.test.mjs tests/firebase-keyless-session.test.mjs tests/health-status.test.mjs tests/signout.test.mjs tests/admin-sdk-isolation.test.mjs",
     "test:storage": "firebase emulators:exec --only storage \"node --test tests/storage.rules.test.mjs\""
   },
   "dependencies": {
