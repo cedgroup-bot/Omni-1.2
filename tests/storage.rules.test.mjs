@@ -31,7 +31,7 @@ test("Storage objects are private to the matching Firebase UID", async () => {
   await assertFails(uploadBytes(ref(alice, "users/bob/projects/project-a/intrusion.txt"), payload, { contentType: "text/plain" }));
   await assertFails(uploadBytes(ref(alice, "users/alice/projects/project-a/script.exe"), payload, { contentType: "application/x-msdownload" }));
   await assertSucceeds(deleteObject(aliceFile));
-  await assertFails(getBytes(aliceFile));
+  await assert.rejects(getBytes(aliceFile), error => error?.code === "storage/object-not-found");
 });
 
 test("Storage rejects objects larger than 20 MB", async () => {
