@@ -14,7 +14,7 @@ Omni is a multi-user AI workspace. Each person signs up for an individual accoun
 - Firestore rules enforce owner-only profile and usage access. A broad `admin` custom claim does not bypass user isolation.
 - There is no universal admin account and no forced admin dashboard.
 - Any future operational/admin capability must be a separate, explicitly authorized role with narrowly scoped permissions and audit logging. It must not silently expose private user workspaces.
-- The AI provider adapter runs server-side. Provider keys are never sent to the browser.
+- The AI provider adapter runs server-side. Provider keys are never sent to the browser.\n- Conversation metadata and message history are stored server-side under an owner UID; every API read/write checks that owner. Browser clients are denied direct access to conversation collections by Firestore rules. Users should not put secrets or highly sensitive personal data into AI prompts.
 
 ## Local setup
 
