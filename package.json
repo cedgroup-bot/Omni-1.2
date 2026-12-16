@@ -35,6 +35,6 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
     "@firebase/rules-unit-testing": "6.0.0",
-    "firebase-tools": "14.22.0"
+    "firebase-tools": "15.40.0"
   }
 }
