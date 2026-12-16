@@ -46,3 +46,16 @@ Firebase Authentication email/password is available on the no-cost Spark plan. F
 ## Status
 
 Firebase integration is underway. Omni is designed to start on the Firebase Spark plan using Authentication and Firestore. **Cloud Storage for Firebase requires Blaze billing as of February 3, 2026, so file uploads are intentionally excluded** to avoid requiring a payment method. The Firebase project credentials, Firestore deployment, custom admin claim provisioning, end-to-end authentication tests, AI provider credentials, and production deployment still need configuration and verification. Password-reset emails currently use Firebase’s default secure action handler; a branded custom email-action handler can be configured after Omni has a production domain.
+
+
+## Production Firebase authentication
+
+The browser Firebase configuration is public client configuration. Server-side session creation also requires a Firebase Admin service account on the Cloudflare Worker:
+
+- `FIREBASE_CLIENT_EMAIL` — service-account client email
+- `FIREBASE_PRIVATE_KEY` — service-account private key, stored as an encrypted Worker secret
+- `FIREBASE_PROJECT_ID` — optional when `NEXT_PUBLIC_FIREBASE_PROJECT_ID` is already configured
+
+Configure the Admin credentials as Cloudflare Worker secrets for `omni-1-2`; never commit them to the repository or expose them in browser variables. The production deployment workflow checks that the required secret names exist before deployment and then smoke-tests `/`, `/login`, `/register`, and `/api/health`.
+
+The health endpoint reports only whether the client configuration and Admin credential variables are present. It never returns credential values.
