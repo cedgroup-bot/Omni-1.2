@@ -24,6 +24,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Conversation documents and message history are server-managed. The
+    // Admin SDK routes verify ownerUid on every request; browser clients
+    // cannot bypass those checks by writing directly to Firestore.
+    match /aiConversations/{conversationId} {
+      allow read, write: if false;
+      match /messages/{messageId} {
+        allow read, write: if false;
+      }
+    }
+
     match /usageEvents/{eventId} {
       allow read: if signedIn() && resource.data.userId == request.auth.uid;
       allow create: if signedIn()
