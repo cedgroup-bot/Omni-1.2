@@ -136,26 +136,29 @@ test("an admin custom claim does not grant access to another user's private data
   await assertFails(getDocs(collection(claimedAdmin, "usageEvents")));
 });
 
-test("AI conversations and message history cannot be accessed directly from browser clients", async () => {
+test("AI conversations are owner-readable and owner-creatable; message writes remain server-only", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   const bob = env.authenticatedContext("bob").firestore();
   const anonymous = env.unauthenticatedContext().firestore();
-  const conversation = {
-    ownerUid: "alice",
-    title: "Private conversation",
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
+  const conversationPath = "aiConversations/private-1234567890";
+  const conversation = { ownerUid: "alice", title: "Private conversation", createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
 
-  await assertFails(setDoc(doc(alice, "aiConversations/private-1234567890"), conversation));
-  await assertFails(getDoc(doc(alice, "aiConversations/private-1234567890")));
-  await assertFails(getDoc(doc(bob, "aiConversations/private-1234567890")));
-  await assertFails(getDoc(doc(anonymous, "aiConversations/private-1234567890")));
-  await assertFails(setDoc(doc(alice, "aiConversations/private-1234567890/messages/message-1"), {
-    role: "assistant",
-    content: "private",
-    createdAt: serverTimestamp(),
-  }));
+  await assertSucceeds(setDoc(doc(alice, conversationPath), conversation));
+  await assertSucceeds(getDoc(doc(alice, conversationPath)));
+  await assertFails(getDoc(doc(bob, conversationPath)));
+  await assertFails(getDoc(doc(anonymous, conversationPath)));
+  await assertFails(setDoc(doc(bob, "aiConversations/forged-1234567890"), { ...conversation, ownerUid: "alice" }));
+  await assertFails(updateDoc(doc(alice, conversationPath), { ownerUid: "bob" }));
+  await assertFails(setDoc(doc(alice, conversationPath + "/messages/message-1"), { role: "assistant", content: "private", createdAt: serverTimestamp() }));
+
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), conversationPath + "/messages/message-1"), { role: "assistant", content: "private", createdAt: serverTimestamp() });
+  });
+  await assertSucceeds(getDoc(doc(alice, conversationPath + "/messages/message-1")));
+  await assertFails(getDoc(doc(bob, conversationPath + "/messages/message-1")));
+  await assertFails(getDoc(doc(anonymous, conversationPath + "/messages/message-1")));
+  await assertFails(getDocs(collection(bob, conversationPath + "/messages")));
+  await assertFails(deleteDoc(doc(alice, conversationPath)));
 });
 
 test("projects support owner-only REST-compatible CRUD rules", async () => {

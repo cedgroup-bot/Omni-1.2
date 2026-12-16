@@ -142,3 +142,66 @@ export async function updateOwnedProject(idToken: string, id: string, input: { n
 export async function deleteOwnedProject(idToken: string, id: string) {
   await requestFirestore(idToken, `projects/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+
+type QueryDocumentResponse = { document?: DocumentResponse };
+
+export async function listOwnedConversations(idToken: string, uid: string) {
+  const result = await requestFirestore<QueryDocumentResponse[]>(idToken, ":runQuery", {
+    method: "POST",
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "aiConversations" }],
+        where: { fieldFilter: { field: { fieldPath: "ownerUid" }, op: "EQUAL", value: { stringValue: uid } } },
+        orderBy: [{ field: { fieldPath: "updatedAt" }, direction: "DESCENDING" }],
+        limit: 50,
+      },
+    }),
+  });
+  return (result || []).flatMap(item => {
+    if (!item.document) return [];
+    const conversation = mapDocument(item.document);
+    return [{ id: conversation.id, title: typeof conversation.title === "string" ? conversation.title : "New conversation", updatedAt: Number(conversation.updatedAt ?? 0) }];
+  });
+}
+
+export async function createOwnedConversation(idToken: string, uid: string, input: { title?: string } = {}) {
+  const id = crypto.randomUUID().replace(/-/g, "");
+  const now = new Date();
+  const title = input.title?.trim() || "New conversation";
+  const document = await requestFirestore<DocumentResponse>(idToken, `aiConversations?documentId=${id}`, {
+    method: "POST",
+    body: JSON.stringify({ fields: {
+      ownerUid: encodeValue(uid), title: encodeValue(title),
+      createdAt: encodeValue(now), updatedAt: encodeValue(now),
+    } }),
+  });
+  if (!document) throw new Error("Firestore did not return the created conversation.");
+  return { id: document.name.split("/").at(-1) || id, title };
+}
+
+export async function getOwnedConversation(idToken: string, uid: string, id: string) {
+  const document = await requestFirestore<DocumentResponse>(idToken, `aiConversations/${encodeURIComponent(id)}`);
+  if (!document) return null;
+  const conversation = mapDocument(document);
+  if (conversation.ownerUid !== uid) return null;
+  return { id: conversation.id, title: typeof conversation.title === "string" ? conversation.title : "New conversation" };
+}
+
+export async function listOwnedConversationMessages(idToken: string, id: string) {
+  const result = await requestFirestore<QueryDocumentResponse[]>(idToken, `aiConversations/${encodeURIComponent(id)}:runQuery`, {
+    method: "POST",
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "messages" }],
+        orderBy: [{ field: { fieldPath: "createdAt" }, direction: "ASCENDING" }],
+        limit: 100,
+      },
+    }),
+  });
+  return (result || []).flatMap(item => {
+    if (!item.document) return [];
+    const message = mapDocument(item.document);
+    return [{ id: message.id, role: message.role, content: message.content, createdAt: Number(message.createdAt ?? 0) }];
+  });
+}

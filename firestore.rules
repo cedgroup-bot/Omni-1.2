@@ -46,10 +46,23 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
-    // Conversations remain server-managed until their REST migration is complete.
     match /aiConversations/{conversationId} {
-      allow read, write: if false;
-      match /messages/{messageId} { allow read, write: if false; }
+      allow get, list: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid', 'title', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['ownerUid', 'title', 'createdAt', 'updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update, delete: if false;
+      match /messages/{messageId} {
+        allow get, list: if signedIn()
+          && get(/databases/$(database)/documents/aiConversations/$(conversationId)).data.ownerUid == request.auth.uid;
+        allow create, update, delete: if false;
+      }
     }
 
     match /usageEvents/{eventId} {
