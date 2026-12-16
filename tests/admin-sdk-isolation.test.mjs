@@ -37,3 +37,11 @@ test("Firebase Admin SDK is absent from application source and dependencies", as
   await assert.rejects(access(path.join(root, "lib/firebase/admin.ts")), { code: "ENOENT" });
   assert.deepEqual(violations, [], "No application source may import Firebase Admin SDK");
 });
+
+test("Firebase Storage remains disabled in the zero-billing project UI", async () => {
+  const workspace = await readFile("src/app/projects/projects-workspace.tsx", "utf8");
+  const files = await readFile("src/app/projects/project-files.tsx", "utf8");
+  assert.doesNotMatch(workspace, /firebase\/storage|NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET/);
+  assert.doesNotMatch(files, /firebase\/storage|uploadBytes|getStorage|listAll/);
+  assert.match(files, /File uploads and downloads are disabled/);
+});
