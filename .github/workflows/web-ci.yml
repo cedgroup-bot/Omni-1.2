@@ -2,7 +2,7 @@ name: Omni Web CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "fix/**"]
   pull_request:
   workflow_dispatch:
 
@@ -22,12 +22,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Install dependencies and refresh lockfile
+      - name: Install locked application dependencies
         run: npm install --no-audit --no-fund
-      - name: Report dependency advisories
+      - name: Report full dependency advisories
         run: |
-          npm audit --json > npm-audit.json || true
-          node -e 'const a=require("./npm-audit.json"); console.log("Dependency vulnerability summary:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name + ": " + item.severity + " | fix: " + JSON.stringify(item.fixAvailable));'
+          npm audit --json > /tmp/dependency-audit.json || true
+          node -e 'const a=require("/tmp/dependency-audit.json"); console.log("Full dependency audit summary:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name + ": " + item.severity + " | fix: " + JSON.stringify(item.fixAvailable));'
+      - name: Enforce production dependency security
+        run: npm audit --omit=dev --audit-level=high
       - name: Typecheck
         run: npm run typecheck
       - name: Session CSRF security tests
@@ -36,20 +38,19 @@ jobs:
         run: npm run lint
       - name: Production build
         run: npm run build
-      - name: Persist refreshed lockfile on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Persist refreshed lockfile on the current branch
+        if: github.event_name == 'push'
         run: |
+          branch="$GITHUB_REF_NAME"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git reset --hard origin/main
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            if git diff --quiet -- package-lock.json; then exit 0; fi
-            git add package-lock.json
-            git commit -m "chore: sync Firebase dependency lockfile"
-            if git push; then exit 0; fi
-            echo "Concurrent main update detected; retrying lockfile sync ($attempt/3)."
-          done
-          echo "Could not persist the generated lockfile after three attempts."
-          exit 1
+          git fetch origin "$branch"
+          git reset --hard "origin/$branch"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile is already current."
+            exit 0
+          fi
+          git add package-lock.json
+          git commit -m "chore: refresh dependency lockfile"
+          git push origin "HEAD:$branch"
