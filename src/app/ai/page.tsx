@@ -1,8 +1,13 @@
 import { redirect } from "next/navigation";
 import { getVerifiedUser } from "@/lib/firebase/session";
+import { ChatWorkspace } from "./chat-workspace";
 
 export default async function AiPage() {
   const user = await getVerifiedUser();
   if (!user) redirect("/login");
-  return <main className="mx-auto min-h-screen max-w-4xl px-5 py-12"><a href="/dashboard" className="text-sm text-slate-400">← Dashboard</a><h1 className="mt-8 text-3xl font-semibold">AI model workspace</h1><p className="mt-2 text-slate-400">Provider integrations are server-side and can be enabled independently.</p><div className="mt-8 grid gap-4 sm:grid-cols-3">{["OpenAI","Anthropic","Google AI"].map(name=><div key={name} className="rounded-2xl border border-white/10 bg-[#101624] p-5"><p className="font-semibold">{name}</p><p className="mt-2 text-xs text-slate-500">Configure the server API key to enable.</p></div>)}</div></main>;
+  return <main className="mx-auto min-h-screen max-w-5xl px-5 py-10">
+    <a href="/dashboard" className="text-sm text-slate-400 hover:text-white">← Your workspace</a>
+    <div className="mt-8"><p className="text-xs font-semibold tracking-[.2em] text-violet-300">PRIVATE AI WORKSPACE</p><h1 className="mt-3 text-3xl font-semibold">AI conversations</h1><p className="mt-2 text-slate-400">Send a request to a configured provider. Your prompts and responses are not saved as conversation history.</p></div>
+    <ChatWorkspace />
+  </main>;
 }
