@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hasTrustedRequestOrigin } from "../src/lib/security/request-origin.mjs";
+import {
+  hasJsonContentType,
+  hasTrustedRequestOrigin,
+} from "../src/lib/security/request-origin.mjs";
 
 const url = "https://omni.example/api/auth/session";
 
@@ -28,4 +31,22 @@ test("rejects malformed origins", () => {
 test("rejects cross-site fetch metadata even with a forged matching Origin", () => {
   const request = new Request(url, { headers: { origin: "https://omni.example", "sec-fetch-site": "cross-site" } });
   assert.equal(hasTrustedRequestOrigin(request), false);
+});
+
+test("accepts application/json with a charset parameter", () => {
+  const request = new Request(url, { headers: { "content-type": "Application/JSON; charset=utf-8" } });
+  assert.equal(hasJsonContentType(request), true);
+});
+
+test("rejects missing, lookalike, and malformed JSON content types", () => {
+  for (const contentType of [
+    null,
+    "application/jsonp",
+    "text/application/json",
+    "application/json; charset",
+    "application/json; charset=utf-8; invalid",
+  ]) {
+    const headers = contentType === null ? {} : { "content-type": contentType };
+    assert.equal(hasJsonContentType(new Request(url, { headers })), false, String(contentType));
+  }
 });
