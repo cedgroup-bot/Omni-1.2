@@ -58,4 +58,4 @@ The browser Firebase configuration is public client configuration. Server-side s
 
 Configure the Admin credentials as Cloudflare Worker secrets for `omni-1-2`; never commit them to the repository or expose them in browser variables. The production deployment workflow checks that the required secret names exist before deployment and then smoke-tests `/`, `/login`, `/register`, and `/api/health`.
 
-The health endpoint reports only whether the client configuration and Admin credential variables are present. It never returns credential values.
+The health endpoint verifies that the client configuration is present and that the Firebase Admin SDK can initialize. It never returns credential values or underlying initialization errors.
