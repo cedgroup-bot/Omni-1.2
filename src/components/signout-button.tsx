@@ -16,7 +16,7 @@ export function SignOutButton() {
     setBusy(true);
     setError("");
     try {
-      await signOutEverywhere({
+      const result = await signOutEverywhere({
         signOutClient: () => signOut(firebaseAuth()),
         clearServerSession: () => fetch("/api/auth/signout", {
           method: "POST",
@@ -24,7 +24,7 @@ export function SignOutButton() {
           cache: "no-store",
         }),
       });
-      router.replace("/login");
+      router.replace(result.clientSignedOut ? "/login" : "/login?notice=client-session-cleanup");
       router.refresh();
     } catch {
       setError("Sign out could not clear both sessions. Please try again.");
