@@ -52,6 +52,10 @@ export async function POST(request: Request) {
   if (!conversation.exists || conversation.get("ownerUid") !== user.uid) {
     return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
   }
+  // Prevent unexpected provider charges: external AI calls are opt-in, never enabled by API keys alone.
+  if (process.env.OMNI_AI_ENABLED !== "true") {
+    return NextResponse.json({ error: "AI is disabled in zero-billing mode. External model calls require explicit opt-in." }, { status: 503 });
+  }
   const historySnapshot = await conversationRef.collection("messages").orderBy("createdAt", "desc").limit(38).get();
   const messages = historySnapshot.docs.reverse().map(item => ({ role: item.get("role") as "user" | "assistant", content: item.get("content") as string }));
   messages.push({ role: "user", content: message });
