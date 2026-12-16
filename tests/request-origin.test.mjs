@@ -6,6 +6,7 @@ import {
 } from "../src/lib/security/request-origin.mjs";
 
 const url = "https://omni.example/api/auth/session";
+const signoutUrl = "https://omni.example/auth/signout";
 
 test("allows a same-origin browser request", () => {
   const request = new Request(url, { headers: { origin: "https://omni.example", "sec-fetch-site": "same-origin" } });
@@ -49,4 +50,20 @@ test("rejects missing, lookalike, and malformed JSON content types", () => {
     const headers = contentType === null ? {} : { "content-type": contentType };
     assert.equal(hasJsonContentType(new Request(url, { headers })), false, String(contentType));
   }
+});
+
+test("allows same-origin POST requests to the browser sign-out route", () => {
+  const request = new Request(signoutUrl, {
+    method: "POST",
+    headers: { origin: "https://omni.example", "sec-fetch-site": "same-origin" },
+  });
+  assert.equal(hasTrustedRequestOrigin(request), true);
+});
+
+test("rejects cross-site POST requests to the browser sign-out route", () => {
+  const request = new Request(signoutUrl, {
+    method: "POST",
+    headers: { origin: "https://attacker.example", "sec-fetch-site": "cross-site" },
+  });
+  assert.equal(hasTrustedRequestOrigin(request), false);
 });
