@@ -36,5 +36,10 @@
     "typescript": "5.9.3",
     "@firebase/rules-unit-testing": "6.0.0",
     "firebase-tools": "15.40.0"
+  },
+  "overrides": {
+    "firebase-tools": {
+      "tar": "^8.1.9"
+    }
   }
 }
