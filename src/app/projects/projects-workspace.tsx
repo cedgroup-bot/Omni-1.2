@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ProjectFiles } from "./project-files";
+import { deleteObject, getStorage, listAll, ref } from "firebase/storage";
+import { firebaseAuth, getFirebaseApp } from "@/lib/firebase/client";
 
 type Project = { id: string; name: string; description: string; createdAt?: number; updatedAt?: number };
 
@@ -71,7 +73,7 @@ export function ProjectsWorkspace() {
       <label className="block text-sm text-slate-300">Description<textarea maxLength={500} rows={4} value={description} onChange={e=>setDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-white" placeholder="What are you working on?"/></label>
       <div className="flex gap-3"><button disabled={busy||!name.trim()} className="rounded-xl bg-violet-300 px-4 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50">{busy?"Saving…":editing?"Save changes":"Create project"}</button>{editing&&<button type="button" onClick={reset} className="text-sm text-slate-400">Cancel</button>}</div>
       {error&&<p role="alert" className="text-sm text-rose-300">{error}</p>}{notice&&<p role="status" className="text-sm text-emerald-300">{notice}</p>}
-      <p className="text-xs leading-5 text-slate-500">Projects are private to your account. Sharing and file uploads are not enabled yet.</p>
+      <p className="text-xs leading-5 text-slate-500">Projects and their files are private to your account. Deleting a project also deletes its uploaded files.</p>
     </form>
   </div>;
 }
