@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ProjectFiles } from "./project-files";
 
 type Project = { id: string; name: string; description: string; createdAt?: number; updatedAt?: number };
 
@@ -61,7 +62,7 @@ export function ProjectsWorkspace() {
     <section className="space-y-3">
       {projects.map(project=><article key={project.id} className="rounded-2xl border border-white/10 bg-[#101624] p-5">
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{project.name}</h2><p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">{project.description || "No description yet."}</p></div><div className="flex gap-3 text-sm"><button type="button" onClick={()=>{setEditing(project.id);setName(project.name);setDescription(project.description);}} className="text-violet-300">Edit</button><button type="button" disabled={busy} onClick={()=>void remove(project.id)} className="text-rose-300 disabled:opacity-50">Delete</button></div></div>
-      </article>)}
+      <ProjectFiles projectId={project.id}/></article>)}
       {!projects.length && <div className="rounded-2xl border border-dashed border-white/15 p-10 text-center"><h2 className="font-medium">Your projects start here</h2><p className="mt-2 text-sm text-slate-500">Create a private project to organize your work.</p></div>}
     </section>
     <form onSubmit={save} className="h-fit space-y-4 rounded-2xl border border-white/10 bg-[#101624] p-5">
