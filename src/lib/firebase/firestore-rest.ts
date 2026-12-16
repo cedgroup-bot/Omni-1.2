@@ -64,7 +64,8 @@ async function requestFirestore<T>(idToken: string, path: string, init: RequestI
 }
 
 type DocumentResponse = { name: string; fields?: Record<string, FirestoreValue> };
-function mapDocument(document: DocumentResponse) {
+type FirestoreDocument = { id: string; [field: string]: unknown };
+function mapDocument(document: DocumentResponse): FirestoreDocument {
   const id = document.name.split("/").at(-1) || "";
   return { id, ...decodeFields(document.fields || {}) };
 }
@@ -92,7 +93,7 @@ export async function listOwnedProjects(idToken: string, uid: string) {
   );
   return (result || [])
     .flatMap(item => item.document ? [mapDocument(item.document)] : [])
-    .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+    .sort((a, b) => Number(b.updatedAt ?? 0) - Number(a.updatedAt ?? 0));
 }
 
 export async function getOwnedProject(idToken: string, uid: string, id: string) {
