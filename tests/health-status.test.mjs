@@ -21,35 +21,24 @@ test("readiness rejects configuration accidentally pointing at another Firebase 
   const result = evaluateOmniHealth({
     ...configured,
     NEXT_PUBLIC_FIREBASE_PROJECT_ID: "omni-1-4d3c7",
-    FIREBASE_PROJECT_ID: "omni-1-4d3c7",
-    FIREBASE_CLIENT_EMAIL: "legacy@example.iam.gserviceaccount.com",
-    FIREBASE_PRIVATE_KEY: "not-a-real-key",
   });
   assert.equal(result.checks.firebaseProjectMatches, false);
   assert.equal(result.checks.firebaseClientConfigured, false);
   assert.equal(result.ok, false);
 });
 
-test("keyless auth can be configured while privileged Admin data routes remain unavailable", () => {
+test("keyless Firebase core is ready without service-account secrets", () => {
   const result = evaluateOmniHealth(configured);
   assert.equal(result.checks.firebaseClientConfigured, true);
   assert.equal(result.checks.firebaseAuthDomainMatches, true);
   assert.equal(result.checks.firebaseSenderMatches, true);
   assert.equal(result.checks.firebaseAppIdMatches, true);
   assert.equal(result.capabilities.keylessFirebaseAuthenticationConfigured, true);
+  assert.equal(result.capabilities.ownerScopedFirestoreRestConfigured, true);
   assert.equal(result.checks.firebaseAdminConfigured, false);
   assert.equal(result.capabilities.privilegedFirestoreRoutesConfigured, false);
-  assert.equal(result.ok, false);
-  assert.equal(result.status, 503);
-});
-
-test("full readiness requires matching project config and all remaining Admin credentials", () => {
-  const result = evaluateOmniHealth({
-    ...configured,
-    FIREBASE_PROJECT_ID: "omni-1-2",
-    FIREBASE_CLIENT_EMAIL: "admin@omni-1-2.iam.gserviceaccount.com",
-    FIREBASE_PRIVATE_KEY: "configured-secret",
-  });
+  assert.equal(result.capabilities.aiGenerationEnabled, false);
+  assert.equal(result.capabilities.usageAccountingEnabled, false);
   assert.equal(result.ok, true);
   assert.equal(result.status, 200);
 });
@@ -66,4 +55,6 @@ test("readiness rejects stale Firebase Auth domain, sender ID and app ID", () =>
   assert.equal(result.checks.firebaseSenderMatches, false);
   assert.equal(result.checks.firebaseAppIdMatches, false);
   assert.equal(result.checks.firebaseClientConfigured, false);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 503);
 });

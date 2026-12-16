@@ -16,16 +16,10 @@ export function evaluateOmniHealth(env = {}) {
     firebaseProjectMatches
   );
 
-  // These credentials are still needed by the remaining Admin-SDK project,
-  // conversation and AI data routes. They are intentionally not generated,
-  // synthesized or bypassed when organization policy forbids service keys.
-  const firebaseAdminConfigured = Boolean(
-    (env.FIREBASE_PROJECT_ID || projectId) === EXPECTED_FIREBASE_PROJECT_ID &&
-    env.FIREBASE_CLIENT_EMAIL &&
-    env.FIREBASE_PRIVATE_KEY
-  );
-
-  const ready = firebaseClientConfigured && firebaseAdminConfigured;
+  // Core readiness covers keyless Firebase authentication only. AI generation
+  // and trusted usage accounting remain explicitly disabled until secure,
+  // durable server-side replacements are implemented.
+  const ready = firebaseClientConfigured;
   return {
     ok: ready,
     status: ready ? 200 : 503,
@@ -35,11 +29,14 @@ export function evaluateOmniHealth(env = {}) {
       firebaseSenderMatches,
       firebaseAppIdMatches,
       firebaseClientConfigured,
-      firebaseAdminConfigured,
+      firebaseAdminConfigured: false,
     },
     capabilities: {
       keylessFirebaseAuthenticationConfigured: firebaseClientConfigured,
-      privilegedFirestoreRoutesConfigured: firebaseAdminConfigured,
+      ownerScopedFirestoreRestConfigured: firebaseClientConfigured,
+      privilegedFirestoreRoutesConfigured: false,
+      aiGenerationEnabled: false,
+      usageAccountingEnabled: false,
     },
   };
 }
