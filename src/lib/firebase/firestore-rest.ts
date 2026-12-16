@@ -205,3 +205,9 @@ export async function listOwnedConversationMessages(idToken: string, id: string)
     return [{ id: message.id, role: message.role, content: message.content, createdAt: Number(message.createdAt ?? 0) }];
   });
 }
+
+export async function getOwnedProfile(idToken: string, uid: string) {
+  const document = await requestFirestore<DocumentResponse>(idToken, `profiles/${encodeURIComponent(uid)}`);
+  if (!document) return null;
+  return mapDocument(document);
+}

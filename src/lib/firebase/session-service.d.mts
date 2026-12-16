@@ -1,12 +1,19 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+export interface LegacyDecodedToken {
+  uid: string;
+  email?: string;
+  email_verified?: boolean;
+  auth_time?: number;
+  exp?: number;
+  [claim: string]: unknown;
+}
 
 export interface FirebaseAdminAuthSession {
-  verifyIdToken(idToken: string, checkRevoked?: boolean): Promise<DecodedIdToken>;
+  verifyIdToken(idToken: string, checkRevoked?: boolean): Promise<LegacyDecodedToken>;
   createSessionCookie(idToken: string, options: { expiresIn: number }): Promise<string>;
-  verifySessionCookie(sessionCookie: string, checkRevoked?: boolean): Promise<DecodedIdToken>;
+  verifySessionCookie(sessionCookie: string, checkRevoked?: boolean): Promise<LegacyDecodedToken>;
 }
 export function createSessionCookieWithAuth(auth: FirebaseAdminAuthSession, idToken: string, sessionDuration: number, nowMs?: number): Promise<string>;
-export function getVerifiedUserWithAuth(auth: FirebaseAdminAuthSession, session: string | undefined): Promise<DecodedIdToken | null>;
+export function getVerifiedUserWithAuth(auth: FirebaseAdminAuthSession, session: string | undefined): Promise<LegacyDecodedToken | null>;
 export interface KeylessSessionUser {
   uid: string;
   email?: string;
