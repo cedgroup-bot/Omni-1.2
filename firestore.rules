@@ -3,10 +3,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
-    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
 
+    // Every account is its own security boundary. No client token or broad
+    // admin claim grants access to another user's private workspace.
     match /profiles/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow read: if isOwner(uid);
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['displayName', 'bio', 'createdAt', 'updatedAt'])
         && request.resource.data.keys().hasAll(['displayName', 'bio'])
@@ -23,8 +24,24 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Projects are managed only through authenticated owner-checking API routes.
+    // Browser clients cannot bypass server-side ownership checks.
+    match /projects/{projectId} {
+      allow read, write: if false;
+    }
+
+    // Conversation documents and message history are server-managed. The
+    // Admin SDK routes verify ownerUid on every request; browser clients
+    // cannot bypass those checks by writing directly to Firestore.
+    match /aiConversations/{conversationId} {
+      allow read, write: if false;
+      match /messages/{messageId} {
+        allow read, write: if false;
+      }
+    }
+
     match /usageEvents/{eventId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['userId', 'provider', 'model', 'statusCode', 'inputCharacters', 'createdAt'])
         && request.resource.data.keys().hasAll(['userId', 'provider', 'model', 'statusCode', 'inputCharacters', 'createdAt'])

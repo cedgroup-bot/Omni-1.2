@@ -122,3 +122,51 @@ test("unauthenticated users cannot access protected collections", async () => {
     createdAt: serverTimestamp(),
   }));
 });
+
+test("an admin custom claim does not grant access to another user's private data", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const claimedAdmin = env.authenticatedContext("operator", { admin: true }).firestore();
+  await assertSucceeds(setDoc(doc(alice, "profiles/alice"), {
+    displayName: "Alice",
+    bio: "",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(getDoc(doc(claimedAdmin, "profiles/alice")));
+  await assertFails(getDocs(collection(claimedAdmin, "usageEvents")));
+});
+
+test("AI conversations and message history cannot be accessed directly from browser clients", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const anonymous = env.unauthenticatedContext().firestore();
+  const conversation = {
+    ownerUid: "alice",
+    title: "Private conversation",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  await assertFails(setDoc(doc(alice, "aiConversations/private-1234567890"), conversation));
+  await assertFails(getDoc(doc(alice, "aiConversations/private-1234567890")));
+  await assertFails(getDoc(doc(bob, "aiConversations/private-1234567890")));
+  await assertFails(getDoc(doc(anonymous, "aiConversations/private-1234567890")));
+  await assertFails(setDoc(doc(alice, "aiConversations/private-1234567890/messages/message-1"), {
+    role: "assistant",
+    content: "private",
+    createdAt: serverTimestamp(),
+  }));
+});
+
+test("project records cannot be accessed directly by browser clients", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const anonymous = env.unauthenticatedContext().firestore();
+  const project = { ownerUid: "alice", name: "Private project", description: "" };
+  await assertFails(setDoc(doc(alice, "projects/private-project-123"), project));
+  await assertFails(getDoc(doc(alice, "projects/private-project-123")));
+  await assertFails(getDoc(doc(bob, "projects/private-project-123")));
+  await assertFails(getDoc(doc(anonymous, "projects/private-project-123")));
+  await assertFails(updateDoc(doc(alice, "projects/private-project-123"), { name: "Changed" }));
+  await assertFails(deleteDoc(doc(alice, "projects/private-project-123")));
+});

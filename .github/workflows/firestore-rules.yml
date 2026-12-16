@@ -31,5 +31,5 @@ jobs:
           java-version: 21
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Run Firebase Auth and Firestore Emulator tests
+      - name: Run Firebase Auth, Firestore and Storage Emulator tests
         run: npm run test:emulators
