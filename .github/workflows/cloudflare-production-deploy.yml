@@ -45,10 +45,6 @@ jobs:
         run: |
           npm audit --json > /tmp/cloudflare-build-audit.json || true
           node -e 'const a=require("/tmp/cloudflare-build-audit.json"); console.log("Cloudflare build-toolchain vulnerability summary:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name + ": " + item.severity + " | fix: " + JSON.stringify(item.fixAvailable));'
-      # Do not preflight secrets with `wrangler secret list`: account-level token
-      # visibility and dashboard secret bindings can differ. The authoritative
-      # check is the deployed Worker's /api/health endpoint, which initializes
-      # Firebase Admin and reports readiness without exposing secret values.
       - name: Build application for Cloudflare Workers
         env:
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyBOJ5aSo_5V9ONLUfLDjV2WmMbRs34OQt0' }}
@@ -62,16 +58,25 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.jsonc
-      - name: Verify production pages and Firebase Admin readiness
+      - name: Capture production Worker errors and run smoke tests
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PRODUCTION_URL: https://omni-1-2.cedrickdavebausinbajar2.workers.dev
-        run: node scripts/smoke-test-production.mjs
-
-  reject-unconfirmed:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production != 'deploy' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require explicit production confirmation
         run: |
-          echo "::error::Production deployment not started. Re-run and type deploy to confirm."
-          exit 1
+          set +e
+          npx wrangler tail omni-1-2 --format json > /tmp/omni-worker-tail.jsonl 2>&1 &
+          tail_pid=$!
+          sleep 8
+          if ! kill -0 "$tail_pid" 2>/dev/null; then
+            echo "::warning::Cloudflare runtime log tail did not start; continuing with HTTP diagnostics."
+          fi
+          node scripts/smoke-test-production.mjs
+          smoke_status=$?
+          sleep 3
+          kill "$tail_pid" 2>/dev/null || true
+          wait "$tail_pid" 2>/dev/null || true
+          node scripts/report-worker-runtime-errors.mjs /tmp/omni-worker-tail.jsonl
+          report_status=$?
+          if [ "$smoke_status" -ne 0 ]; then exit "$smoke_status"; fi
+          exit "$report_status"

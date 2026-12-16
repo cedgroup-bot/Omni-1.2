@@ -1,38 +1,70 @@
 const baseUrl = (process.env.PRODUCTION_URL || "https://omni-1-2.cedrickdavebausinbajar2.workers.dev").replace(/\/$/, "");
 
+const failures = [];
+
 async function checkPage(path) {
-  const response = await fetch(new URL(path, baseUrl), { redirect: "manual" });
-  if (!response.ok) {
-    const body = (await response.text()).slice(0, 3000).replace(/(private_key|client_email|authorization|cookie|token)\\s*[:=]\\s*["']?[^,"'\\s}]+/gi, "$1=[REDACTED]");
-    console.error(JSON.stringify({
-      path,
-      status: response.status,
-      statusText: response.statusText,
-      contentType: response.headers.get("content-type"),
-      cfRay: response.headers.get("cf-ray"),
-      server: response.headers.get("server"),
-      body,
-    }, null, 2));
-    throw new Error(`${path} returned HTTP ${response.status}; diagnostic response printed above`);
+  try {
+    const response = await fetch(new URL(path, baseUrl), {
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
+    const type = response.headers.get("content-type") || "";
+    if (!response.ok || !type.includes("text/html")) {
+      // Do not print response bodies: error pages can contain implementation details.
+      console.error(JSON.stringify({
+        path,
+        status: response.status,
+        contentType: type,
+        cfRay: response.headers.get("cf-ray"),
+      }));
+      failures.push(path + ": HTTP " + response.status);
+      return;
+    }
+    console.log(`PASS ${path}: HTTP ${response.status}`);
+  } catch (error) {
+    const name = error && typeof error === "object" && typeof error.name === "string"
+      ? error.name
+      : "RequestError";
+    console.error(`FAIL ${path}: ${name}`);
+    failures.push(path + ": request failed");
   }
-  const type = response.headers.get("content-type") || "";
-  if (!type.includes("text/html")) {
-    throw new Error(`${path} did not return HTML (content-type: ${type})`);
-  }
-  console.log(`PASS ${path}: HTTP ${response.status}`);
 }
 
-for (const path of ["/", "/login", "/register"]) {
+async function checkHealth() {
+  try {
+    const response = await fetch(new URL("/api/health", baseUrl), {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+    const health = await response.json().catch(() => null);
+    if (!response.ok || health?.ok !== true) {
+      console.error("Firebase readiness failed:", JSON.stringify({
+        status: response.status,
+        checks: health?.checks ?? null,
+        service: health?.service ?? null,
+      }));
+      failures.push("/api/health: Firebase readiness failed");
+      return;
+    }
+    console.log("PASS /api/health: Firebase client configured and Admin SDK initialized");
+  } catch (error) {
+    const name = error && typeof error === "object" && typeof error.name === "string"
+      ? error.name
+      : "RequestError";
+    console.error("FAIL /api/health:", name);
+    failures.push("/api/health: request failed");
+  }
+}
+
+for (const path of ["/", "/login", "/register", "/forgot-password"]) {
   await checkPage(path);
 }
+await checkHealth();
 
-const healthResponse = await fetch(new URL("/api/health", baseUrl), {
-  headers: { Accept: "application/json" },
-  cache: "no-store",
-});
-const health = await healthResponse.json().catch(() => null);
-if (!healthResponse.ok || health?.ok !== true) {
-  console.error("Production Firebase readiness check failed:", JSON.stringify(health));
-  throw new Error("Firebase client/Admin runtime configuration is incomplete. Ensure FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY are configured as Worker secrets, and FIREBASE_PROJECT_ID is set (or NEXT_PUBLIC_FIREBASE_PROJECT_ID is configured).");
+if (failures.length) {
+  console.error("Production smoke-test failures:", failures.join("; "));
+  process.exitCode = 1;
+} else {
+  console.log("All production smoke tests passed.");
 }
-console.log("PASS /api/health: Firebase client is configured and Firebase Admin initialized.");
