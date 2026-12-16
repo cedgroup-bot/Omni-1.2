@@ -109,7 +109,7 @@ export function ChatWorkspace() {
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, model: model.trim(), conversationId, messages: next }),
+        body: JSON.stringify({ provider, model: model.trim(), conversationId, message: content }),
       });
       const result = await response.json() as { error?: string; result?: unknown };
       if (!response.ok) throw new Error(result.error || "The AI request failed.");
