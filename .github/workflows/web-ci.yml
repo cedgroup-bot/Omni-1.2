@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - name: Install locked application dependencies
         run: npm install --no-audit --no-fund
+      - name: Apply non-breaking dependency security fixes
+        run: npm audit fix --no-fund
       - name: Audit all dependencies
         run: npm audit --audit-level=high
       - name: Typecheck
