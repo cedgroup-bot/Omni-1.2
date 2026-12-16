@@ -5,8 +5,7 @@ import { createVerifiedIdTokenSession, getVerifiedUserWithVerifier } from "./ses
 
 const COOKIE_NAME = "__session";
 const SESSION_DURATION = 60 * 60 * 1000;
-const projectId = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "omni-1-2";
-const verifyToken = (token: string) => verifyFirebaseIdToken(token, { projectId });
+const verifyToken = (token: string) => verifyFirebaseIdToken(token, { projectId: "omni-1-2" });
 
 export async function getVerifiedUser() {
   const cookieStore = await cookies();

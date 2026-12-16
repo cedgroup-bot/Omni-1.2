@@ -8,8 +8,15 @@ import { SignOutButton } from "@/components/signout-button";
 export default async function DashboardPage() {
   const user = await getVerifiedUser();
   if (!user) redirect("/login");
-  const profile = await adminDb().collection("profiles").doc(user.uid).get();
-  const displayName = profile.data()?.displayName || user.name || user.email?.split("@")[0] || "there";
+  let profileName: string | undefined;
+  try {
+    const profile = await adminDb().collection("profiles").doc(user.uid).get();
+    profileName = profile.data()?.displayName;
+  } catch {
+    // Keyless authentication can still render the personal dashboard while
+    // privileged Admin-SDK data routes are being migrated to user-scoped REST.
+  }
+  const displayName = profileName || user.name || user.email?.split("@")[0] || "there";
   const email = user.email || "Signed-in user";
 
   return <main className="min-h-screen px-5 py-7 sm:px-8"><div className="mx-auto max-w-7xl">
