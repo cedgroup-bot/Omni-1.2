@@ -45,13 +45,30 @@ jobs:
         run: |
           npm audit --json > /tmp/cloudflare-build-audit.json || true
           node -e 'const a=require("/tmp/cloudflare-build-audit.json"); console.log("Cloudflare build-toolchain vulnerability summary:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name + ": " + item.severity + " | fix: " + JSON.stringify(item.fixAvailable));'
+      - name: Validate Firebase configuration targets OMNI 1.2
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$NEXT_PUBLIC_FIREBASE_API_KEY" || { echo "::error::Missing production variable NEXT_PUBLIC_FIREBASE_API_KEY"; exit 1; }
+          test "$NEXT_PUBLIC_FIREBASE_PROJECT_ID" = "omni-1-2" || { echo "::error::Firebase project must be omni-1-2"; exit 1; }
+          test "$NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN" = "omni-1-2.firebaseapp.com" || { echo "::error::Firebase auth domain does not match omni-1-2"; exit 1; }
+          test "$NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID" = "311213153427" || { echo "::error::Firebase sender ID does not match OMNI 1.2"; exit 1; }
+          case "$NEXT_PUBLIC_FIREBASE_APP_ID" in
+            1:311213153427:*) ;;
+            *) echo "::error::Firebase app ID does not belong to OMNI 1.2"; exit 1 ;;
+          esac
       - name: Build application for Cloudflare Workers
         env:
-          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyBOJ5aSo_5V9ONLUfLDjV2WmMbRs34OQt0' }}
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'omni-1-4d3c7.firebaseapp.com' }}
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'omni-1-4d3c7' }}
-          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID || '1:323075292006:web:3dc14f401558652f51a6a7' }}
-          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '323075292006' }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
         run: npm run cloudflare:build
       - name: Deploy Worker to Cloudflare
         env:
