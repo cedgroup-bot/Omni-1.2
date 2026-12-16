@@ -85,13 +85,14 @@ export async function listOwnedProjects(idToken: string, uid: string) {
               value: { stringValue: uid },
             },
           },
-          orderBy: [{ field: { fieldPath: "updatedAt" }, direction: "DESCENDING" }],
           limit: 100,
         },
       }),
     },
   );
-  return (result || []).flatMap(item => item.document ? [mapDocument(item.document)] : []);
+  return (result || [])
+    .flatMap(item => item.document ? [mapDocument(item.document)] : [])
+    .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
 }
 
 export async function getOwnedProject(idToken: string, uid: string, id: string) {
