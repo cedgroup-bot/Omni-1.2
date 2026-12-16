@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { sendPasswordResetEmail } from "firebase/auth";
-import { firebaseAuth } from "@/lib/firebase/client";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -17,6 +15,10 @@ export default function ForgotPasswordPage() {
     setMessage("");
     setError("");
     try {
+      const [{ sendPasswordResetEmail }, { firebaseAuth }] = await Promise.all([
+        import("firebase/auth"),
+        import("@/lib/firebase/client"),
+      ]);
       await sendPasswordResetEmail(firebaseAuth(), email.trim());
       setMessage("If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.");
     } catch (cause) {
