@@ -45,6 +45,7 @@ jobs:
           git fetch origin "$branch"
           git reset --hard "origin/$branch"
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --no-fund
           if git diff --quiet -- package-lock.json; then
             echo "Lockfile is already current."
             exit 0
