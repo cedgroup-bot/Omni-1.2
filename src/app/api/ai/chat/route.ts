@@ -9,12 +9,7 @@ const schema = z.object({
   provider: z.enum(["openai", "anthropic", "google"]).default("openai"),
   model: z.string().min(1).max(120),
   conversationId: z.string().regex(/^[A-Za-z0-9_-]{10,40}$/),
-  messages: z.array(z.object({
-    role: z.enum(["system", "user", "assistant"]),
-    content: z.string().min(1).max(20000),
-  })).min(1).max(40).refine(messages => messages.some(message => message.role !== "system"), {
-    message: "At least one user or assistant message is required.",
-  }),
+  message: z.string().trim().min(1).max(20000),
 });
 
 async function consumeRateLimit(uid: string) {
@@ -51,13 +46,16 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const { provider, model, messages, conversationId } = parsed.data;
+  const { provider, model, message, conversationId } = parsed.data;
   const conversationRef = adminDb().collection("aiConversations").doc(conversationId);
   const conversation = await conversationRef.get();
   if (!conversation.exists || conversation.get("ownerUid") !== user.uid) {
     return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
   }
-  const inputCharacters = messages.reduce((total, message) => total + message.content.length, 0);
+  const historySnapshot = await conversationRef.collection("messages").orderBy("createdAt", "desc").limit(38).get();
+  const messages = historySnapshot.docs.reverse().map(item => ({ role: item.get("role") as "user" | "assistant", content: item.get("content") as string }));
+  messages.push({ role: "user", content: message });
+  const inputCharacters = message.length;
   let endpoint = "";
   let apiKey = "";
   let body: Record<string, unknown>;
@@ -140,8 +138,7 @@ export async function POST(request: Request) {
   else answer = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("\\n") || "";
   if (!answer) return NextResponse.json({ error: "The provider returned no readable answer." }, { status: 502 });
 
-  const userMessage = [...messages].reverse().find(message => message.role === "user");
-  if (!userMessage) return NextResponse.json({ error: "A user message is required." }, { status: 400 });
+  const userMessage = message;
   const messageCollection = conversationRef.collection("messages");
   try {
     await adminDb().runTransaction(async transaction => {
@@ -151,10 +148,10 @@ export async function POST(request: Request) {
       if (count.size >= 100) throw new Error("Conversation message limit reached.");
       const userRef = messageCollection.doc();
       const assistantRef = messageCollection.doc();
-      transaction.create(userRef, { role: "user", content: userMessage.content, createdAt: FieldValue.serverTimestamp() });
+      transaction.create(userRef, { role: "user", content: userMessage, createdAt: FieldValue.serverTimestamp() });
       transaction.create(assistantRef, { role: "assistant", content: answer, createdAt: FieldValue.serverTimestamp() });
       transaction.update(conversationRef, {
-        title: current.get("title") === "New conversation" ? userMessage.content.slice(0, 72) : current.get("title"),
+        title: current.get("title") === "New conversation" ? userMessage.slice(0, 72) : current.get("title"),
         updatedAt: FieldValue.serverTimestamp(),
       });
     });
