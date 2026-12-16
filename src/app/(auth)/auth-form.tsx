@@ -3,14 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  createUserWithEmailAndPassword,
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-  signOut,
-  updateProfile,
-} from "firebase/auth";
-import { firebaseAuth } from "@/lib/firebase/client";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -26,20 +18,26 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setBusy(true);
     setMessage("");
     try {
-      const auth = firebaseAuth();
+      // Load Firebase's browser SDK only after a user interaction. This keeps
+      // browser-only initialization out of Cloudflare's server-rendering path.
+      const [authSdk, firebaseClient] = await Promise.all([
+        import("firebase/auth"),
+        import("@/lib/firebase/client"),
+      ]);
+      const auth = firebaseClient.firebaseAuth();
       if (isRegister) {
-        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await updateProfile(credential.user, { displayName: name.trim() });
-        await sendEmailVerification(credential.user);
-        await signOut(auth);
+        const credential = await authSdk.createUserWithEmailAndPassword(auth, email.trim(), password);
+        await authSdk.updateProfile(credential.user, { displayName: name.trim() });
+        await authSdk.sendEmailVerification(credential.user);
+        await authSdk.signOut(auth);
         setMessage("Your account was created. Verify your email using the link we sent, then sign in.");
         return;
       }
 
-      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const credential = await authSdk.signInWithEmailAndPassword(auth, email.trim(), password);
       if (!credential.user.emailVerified) {
-        await sendEmailVerification(credential.user);
-        await signOut(auth);
+        await authSdk.sendEmailVerification(credential.user);
+        await authSdk.signOut(auth);
         throw new Error("Please verify your email first. We sent another verification link.");
       }
       const idToken = await credential.user.getIdToken(true);
