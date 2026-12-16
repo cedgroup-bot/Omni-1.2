@@ -16,9 +16,20 @@ async function authRequest(method, body) {
   return { response, payload };
 }
 
-test("Firebase Auth Emulator supports registration, verification, and sign-in", async () => {
+async function getOobCode(projectId, email, requestType) {
+  const response = await fetch(`http://${authHost}/emulator/v1/projects/${projectId}/oobCodes`);
+  assert.equal(response.status, 200, "Auth Emulator should expose its OOB-code inspection endpoint");
+  const payload = await response.json();
+  return payload.oobCodes?.find(
+    (entry) => entry.email === email && entry.requestType === requestType,
+  )?.oobCode;
+}
+
+test("Firebase Auth Emulator supports registration, verification, sign-in, and password reset", async () => {
   const email = `omni-${randomUUID()}@example.test`;
   const password = "Omni-emulator-test-2026!";
+  const resetPassword = "Omni-reset-test-2026!";
+  const projectId = process.env.GCLOUD_PROJECT || "demo-no-project";
 
   const registration = await authRequest("accounts:signUp", {
     email,
@@ -41,26 +52,11 @@ test("Firebase Auth Emulator supports registration, verification, and sign-in", 
   });
   assert.equal(verification.response.status, 200, JSON.stringify(verification.payload));
 
-  // The Auth Emulator exposes generated verification codes through this
-  // emulator-only inspection endpoint rather than the sendOobCode response.
-  const projectId = process.env.GCLOUD_PROJECT || "demo-no-project";
-  const oobResponse = await fetch(
-    `http://${authHost}/emulator/v1/projects/${projectId}/oobCodes`,
-  );
-  assert.equal(oobResponse.status, 200, "Auth Emulator should expose its OOB-code inspection endpoint");
-  const oobPayload = await oobResponse.json();
-  const verificationCode = oobPayload.oobCodes?.find(
-    (entry) => entry.email === email && entry.requestType === "VERIFY_EMAIL",
-  )?.oobCode;
-  assert.ok(verificationCode, "Auth Emulator should expose the verification code for the registered account");
-
-  const applied = await authRequest("accounts:update", {
-    oobCode: verificationCode,
-  });
+  const verificationCode = await getOobCode(projectId, email, "VERIFY_EMAIL");
+  assert.ok(verificationCode, "Auth Emulator should expose the verification code");
+  const applied = await authRequest("accounts:update", { oobCode: verificationCode });
   assert.equal(applied.response.status, 200, JSON.stringify(applied.payload));
 
-  // accounts:update may return only the updated user record, not a fresh
-  // ID token. The original token remains suitable for looking up this user.
   const verifiedAccount = await authRequest("accounts:lookup", {
     idToken: registration.payload.idToken,
   });
@@ -79,6 +75,29 @@ test("Firebase Auth Emulator supports registration, verification, and sign-in", 
   });
   assert.equal(signedInAccount.response.status, 200, JSON.stringify(signedInAccount.payload));
   assert.equal(signedInAccount.payload.users?.[0]?.emailVerified, true);
+
+  const resetRequest = await authRequest("accounts:sendOobCode", {
+    requestType: "PASSWORD_RESET",
+    email,
+  });
+  assert.equal(resetRequest.response.status, 200, JSON.stringify(resetRequest.payload));
+  const resetCode = await getOobCode(projectId, email, "PASSWORD_RESET");
+  assert.ok(resetCode, "Auth Emulator should expose the password-reset code");
+
+  const reset = await authRequest("accounts:resetPassword", {
+    oobCode: resetCode,
+    newPassword: resetPassword,
+  });
+  assert.equal(reset.response.status, 200, JSON.stringify(reset.payload));
+  assert.equal(reset.payload.email, email);
+
+  const signInWithNewPassword = await authRequest("accounts:signInWithPassword", {
+    email,
+    password: resetPassword,
+    returnSecureToken: true,
+  });
+  assert.equal(signInWithNewPassword.response.status, 200, JSON.stringify(signInWithNewPassword.payload));
+  assert.ok(signInWithNewPassword.payload.idToken);
 });
 
 test("Firebase Auth Emulator rejects invalid credentials", async () => {
