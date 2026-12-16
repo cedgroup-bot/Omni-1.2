@@ -135,3 +135,25 @@ test("an admin custom claim does not grant access to another user's private data
   await assertFails(getDoc(doc(claimedAdmin, "profiles/alice")));
   await assertFails(getDocs(collection(claimedAdmin, "usageEvents")));
 });
+
+test("AI conversations and message history cannot be accessed directly from browser clients", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const anonymous = env.unauthenticatedContext().firestore();
+  const conversation = {
+    ownerUid: "alice",
+    title: "Private conversation",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  await assertFails(setDoc(doc(alice, "aiConversations/private-1234567890"), conversation));
+  await assertFails(getDoc(doc(alice, "aiConversations/private-1234567890")));
+  await assertFails(getDoc(doc(bob, "aiConversations/private-1234567890")));
+  await assertFails(getDoc(doc(anonymous, "aiConversations/private-1234567890")));
+  await assertFails(setDoc(doc(alice, "aiConversations/private-1234567890/messages/message-1"), {
+    role: "assistant",
+    content: "private",
+    createdAt: serverTimestamp(),
+  }));
+});
